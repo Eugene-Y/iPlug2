@@ -310,10 +310,19 @@ static int MacKeyEventToVK(NSEvent* pEvent, int& flag)
   NSString* partialString = *partialStringPtr;
   const NSUInteger len = [partialString length];
 
-  // Only the typed or pasted characters: the field opens with the parameter's display text, which may hold units.
-  if (filterCharacterSet != nil && proposedSelRangePtr)
+  // Only the inserted characters: the field opens with the parameter's display text, which may hold units.
+  if (filterCharacterSet != nil)
   {
-    for (NSUInteger i = origSelRange.location; i < proposedSelRangePtr->location && i < len; i++)
+    const NSUInteger origLen = [origString length];
+    NSUInteger prefix = 0;
+    while (prefix < len && prefix < origLen && [partialString characterAtIndex:prefix] == [origString characterAtIndex:prefix])
+      prefix++;
+    NSUInteger suffix = 0;
+    while (suffix < len - prefix && suffix < origLen - prefix
+           && [partialString characterAtIndex:len - 1 - suffix] == [origString characterAtIndex:origLen - 1 - suffix])
+      suffix++;
+
+    for (NSUInteger i = prefix; i < len - suffix; i++)
     {
       if (![filterCharacterSet characterIsMember:[partialString characterAtIndex:i]])
         return NO;

@@ -661,11 +661,18 @@ LRESULT CALLBACK IGraphicsWin::ParamEditProc(HWND hWnd, UINT msg, WPARAM wParam,
       case WM_CHAR:
       {
         // limit to numbers for text entry on appropriate parameters
-        if (pGraphics->mEditParam && !pGraphics->mEditParam->HasTextToValueFunc())
+        if (pGraphics->mEditParam)
         {
           char c = wParam;
 
           if (c == 0x08) break; // backspace
+
+          // Return and Esc are handled in WM_KEYDOWN; in this multiline EDIT their characters would end up in the text.
+          if (pGraphics->mEditParam->HasTextToValueFunc())
+          {
+            if (c < 0x20) return 0;
+            break;
+          }
 
           switch (pGraphics->mEditParam->Type())
           {
