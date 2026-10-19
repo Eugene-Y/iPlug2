@@ -305,34 +305,26 @@ static int MacKeyEventToVK(NSEvent* pEvent, int& flag)
   [super dealloc];
 }
 
-- (BOOL) isPartialStringValid:(NSString*) partialString newEditingString:(NSString**) newString errorDescription:(NSString**) error
+- (BOOL) isPartialStringValid:(NSString**) partialStringPtr proposedSelectedRange:(NSRangePointer) proposedSelRangePtr originalString:(NSString*) origString originalSelectedRange:(NSRange) origSelRange errorDescription:(NSString**) error
 {
-  if (filterCharacterSet != nil)
-  {
-    int i = 0;
-    int len = (int) [partialString length];
+  NSString* partialString = *partialStringPtr;
+  const NSUInteger len = [partialString length];
 
-    for (i = 0; i < len; i++)
+  // Only the typed or pasted characters: the field opens with the parameter's display text, which may hold units.
+  if (filterCharacterSet != nil && proposedSelRangePtr)
+  {
+    for (NSUInteger i = origSelRange.location; i < proposedSelRangePtr->location && i < len; i++)
     {
       if (![filterCharacterSet characterIsMember:[partialString characterAtIndex:i]])
-      {
         return NO;
-      }
     }
   }
 
-  if (maxLength)
-  {
-    if ([partialString length] > maxLength)
-    {
-      return NO;
-    }
-  }
+  if (maxLength && len > (NSUInteger) maxLength && len > [origString length])
+    return NO;
 
   if (maxValue && [partialString intValue] > maxValue)
-  {
     return NO;
-  }
 
   return YES;
 }
@@ -1227,26 +1219,30 @@ static void MakeCursorFromName(NSCursor*& cursor, const char *name)
   // set up formatter
   if (pParam)
   {
-    NSMutableCharacterSet *characterSet = [[NSMutableCharacterSet alloc] init];
-
-    switch ( pParam->Type() )
-    {
-      case IParam::kTypeEnum:
-      case IParam::kTypeInt:
-      case IParam::kTypeBool:
-        [characterSet addCharactersInString:@"0123456789-+"];
-        break;
-      case IParam::kTypeDouble:
-        [characterSet addCharactersInString:@"0123456789.-+"];
-        break;
-      default:
-        break;
-    }
-
     [mTextFieldView setFormatter:[[[IGRAPHICS_FORMATTER alloc] init] autorelease]];
-    [[mTextFieldView formatter] setAcceptableCharacterSet:characterSet];
     [[mTextFieldView formatter] setMaximumLength:length];
-    [characterSet release];
+
+    if (!pParam->HasTextToValueFunc())
+    {
+      NSMutableCharacterSet *characterSet = [[NSMutableCharacterSet alloc] init];
+
+      switch ( pParam->Type() )
+      {
+        case IParam::kTypeEnum:
+        case IParam::kTypeInt:
+        case IParam::kTypeBool:
+          [characterSet addCharactersInString:@"0123456789-+"];
+          break;
+        case IParam::kTypeDouble:
+          [characterSet addCharactersInString:@"0123456789.-+"];
+          break;
+        default:
+          break;
+      }
+
+      [[mTextFieldView formatter] setAcceptableCharacterSet:characterSet];
+      [characterSet release];
+    }
   }
 
   [[mTextFieldView cell] setLineBreakMode: NSLineBreakByTruncatingTail];

@@ -661,7 +661,7 @@ LRESULT CALLBACK IGraphicsWin::ParamEditProc(HWND hWnd, UINT msg, WPARAM wParam,
       case WM_CHAR:
       {
         // limit to numbers for text entry on appropriate parameters
-        if (pGraphics->mEditParam)
+        if (pGraphics->mEditParam && !pGraphics->mEditParam->HasTextToValueFunc())
         {
           char c = wParam;
 

@@ -351,6 +351,9 @@ public:
    * @param func A function conforming to TextToValueFunc */
   IParam* SetTextToValueFunc(TextToValueFunc func) { mTextToValueFunction = std::move(func); return this; }
 
+  /** @return \c true if the parameter parses typed text itself (SetTextToValueFunc), so text entry must accept any character */
+  bool HasTextToValueFunc() const { return mTextToValueFunction != nullptr; }
+
   /** Replace the parameter's shape. Safe to call during initialization, before audio starts.
    * @param shape The new shape */
   IParam* SetShape(const Shape& shape) {
