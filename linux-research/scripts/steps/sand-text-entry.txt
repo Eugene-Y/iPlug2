@@ -1,0 +1,23 @@
+# Sand text entry (T-029, S-1): a value with units typed into a parameter that parses text, and letters
+# typed into one that doesn't. Origin = editor view at 1x; the FLT tab is open at start.
+# flt hz: its value label opens the text entry; the whole text is selected, so typing replaces it.
+shot e00-start
+click 500 45
+wait 0.8
+shot e01-entry-hz
+expect-change e00-start e01-entry-hz 440 30 120 30
+type 1.06 kHz
+key Return
+wait 0.8
+shot e02-after-hz
+lua-expect flt.hz.1\.06.kHz local t=reaper.GetTrack(0,0); for i=0,reaper.TrackFX_GetNumParams(t,0)-1 do local _,n=reaper.TrackFX_GetParamName(t,0,i,""); if n=="flt hz" then local _,v=reaper.TrackFX_GetFormattedParamValue(t,0,i,""); out(n,v) end end
+# flt res: no text parser, so letters are dropped and digits stay
+click 500 77
+wait 0.8
+shot e03-entry-res
+type x0.7y
+key Return
+wait 0.8
+shot e04-after-res
+lua-expect flt.res.0\.70 local t=reaper.GetTrack(0,0); for i=0,reaper.TrackFX_GetNumParams(t,0)-1 do local _,n=reaper.TrackFX_GetParamName(t,0,i,""); if n=="flt res" then local _,v=reaper.TrackFX_GetFormattedParamValue(t,0,i,""); out(n,v) end end
+alive __PROC__
