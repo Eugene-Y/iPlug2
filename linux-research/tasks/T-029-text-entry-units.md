@@ -1,17 +1,20 @@
 # T-029 — Text entry: mac field takes edits; parameters that parse text take any character (S-1)
 
-- **Status:** review next; **shared-code proposal, waits for the user's decision** (mac, win, ITextEntryControl)
+- **Status:** review-done (round 2); **shared-code proposal, waits for the user's decision** (mac, win, ITextEntryControl)
 - **Owner:** coordinator (chat f91df715), lock `.linux-port-locks/T-029`
 - **Branch/worktree:** `linux/T-029` from `hvoya-linux` 7f64696a5, in `/Volumes/Storage/code/IPlug2-T-029`. If approved: merge into `hvoya-linux` and port to `hvoya` (as T-025).
 - **Origin:** `CROSS_PLATFORM_FINDINGS.md` S-1, reported by the user 2026-10-19 (Sand on mac: only digits, and not on the first try; CLAP and VST3 alike).
 
 ## Root cause
-`IGraphicsMac_view.mm`: `createTextEntry` installs `IGRAPHICS_FORMATTER` with a character set (digits `.+-` by param type), and `isPartialStringValid` checked the **whole** partial string. The field opens with the display text ("10.00 kHz"), so any edit (even Backspace) leaves letters and is rejected; only replacing the full selection with a digit passes. Windows (`ParamEditProc`, `WM_CHAR`) and `ITextEntryControl` (Linux, and plug-ins that attach it) filter each typed character instead: editing works there, but units cannot be typed anywhere, although since T-024/T-028 plug-ins parse them (`SetTextToValueFunc`).
+`IGraphicsMac_view.mm`: `createTextEntry` installs `IGRAPHICS_FORMATTER` with a character set (digits `.+-` by param type) and the control's length limit (default `DEFAULT_TEXT_ENTRY_LEN` = 7), and `isPartialStringValid` checked the **whole** partial string against both. The field opens with the display text ("10.00 kHz", 9 characters), so any edit (even Backspace) leaves letters and too many characters and is rejected; only replacing the full selection with a short number passes. Windows (`ParamEditProc`, `WM_CHAR`) and `ITextEntryControl` (Linux, and plug-ins that attach it) filter each typed character instead: editing works there, but units cannot be typed anywhere (and on mac and Windows they would not fit in 7 characters), although since T-024/T-028 plug-ins parse them (`SetTextToValueFunc`).
 
-## Change (proposal)
-- `IParam::HasTextToValueFunc()`.
-- mac: the formatter checks only the inserted range (original selection start → proposed cursor); the length limit only stops growth past it; no character set when the param parses text.
-- win `WM_CHAR` and `ITextEntryControl::OnKeyDown`: no filter when the param parses text.
+## Change (proposal; final state after review rounds 1–2)
+- `IParam::HasTextToValueFunc()`; `SetTextToValueFunc` doc: the function must return a finite value.
+- `IGraphics::CreateTextEntry` (every platform): a param that parses text gets at least `PARSED_TEXT_ENTRY_LEN` (32) characters.
+- mac formatter: checks only the inserted characters (common prefix/suffix of old and new text), and the length limit only stops growth past it; no character set when the param parses text.
+- Windows `WM_CHAR`: no character filter when the param parses text, except Return, newline, Tab and Esc (handled in `WM_KEYDOWN`; the multiline EDIT would otherwise take them into the text); Ctrl shortcuts keep working.
+- `ITextEntryControl::OnKeyDown`: no filter when the param parses text.
+- For the `hvoya` port, two commits: (a) the mac formatter fix alone; (b) everything for params that parse text.
 
 ## Log
 ### 2026-10-19
@@ -84,3 +87,11 @@ Scope: bbfc34664 + a9103c59f (code), c02675d1b (Log, mac formatter test), agains
 - `ITextEntryControl`: with a parser the switch is skipped; Return/Esc/Tab/arrows and Ctrl shortcuts are handled before it, so no control characters get in.
 
 **Verdict: approve after R2-M1** (one line; no further review needed for it). R2-m1 needs a Windows check or the narrower guard; R2-m2 should be fixed before the user decides. The mac test in a real host remains for the user.
+
+### 2026-10-19 (3) — after review round 2 (approve after R2-M1)
+- **R2-M1 fixed:** the Windows guard tested `c < 0x20` on a signed `char` holding the low byte of `wParam`, so µ, °, Ω and many Cyrillic/CJK characters were dropped. It now tests `wParam` against Return, newline, Tab and Esc only.
+- **R2-m1 fixed** by the same change: Ctrl+A/C/V/X/Z (`WM_CHAR` 0x01/0x03/0x16/0x18/0x1A) reach the EDIT again for params that parse text. Not run on Windows (no build here).
+- **R2-m2:** "Root cause" and "Change" above rewritten to the final state; S-1 in `CROSS_PLATFORM_FINDINGS.md` names the 7-character limit as the second mac cause.
+- The reviewer's 18 extra formatter cases (paste in the middle, forward delete, longer replacement, surrogate pair, exact limit, µ, IME marked text, undo/redo) are in `evidence/t029/mac-formatter/extended/` (27/27 on this branch, `after-ext.txt`).
+- Nit kept: `PARSED_TEXT_ENTRY_LEN` stays its own constant (its meaning differs from `MAX_PARAM_DISPLAY_LEN`, though both are 32).
+- **Status: review-done; waits for the user** (decision on (a) and (b), and a typing check in a mac host).

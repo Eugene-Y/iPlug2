@@ -668,9 +668,10 @@ LRESULT CALLBACK IGraphicsWin::ParamEditProc(HWND hWnd, UINT msg, WPARAM wParam,
           if (c == 0x08) break; // backspace
 
           // Return and Esc are handled in WM_KEYDOWN; in this multiline EDIT their characters would end up in the text.
+          // Other control characters stay: the EDIT handles Ctrl+A/C/V/X/Z through them.
           if (pGraphics->mEditParam->HasTextToValueFunc())
           {
-            if (c < 0x20) return 0;
+            if (wParam == '\r' || wParam == '\n' || wParam == '\t' || wParam == 0x1B) return 0;
             break;
           }
 

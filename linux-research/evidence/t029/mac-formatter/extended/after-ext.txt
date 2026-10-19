@@ -1,0 +1,41 @@
+/private/tmp/claude-501/-Volumes-Storage-code-IPlug2-linux/f91df715-d8e2-4a5b-b1d6-6e68afefbe6a/scratchpad/t029-r2/ext-run/formatter-test-all.mm:232:22: warning: 'setMarkedText:selectedRange:' is deprecated: first deprecated in macOS 10.6 [-Wdeprecated-declarations]
+  232 |     [(NSTextView*)eu setMarkedText:@"か" selectedRange:NSMakeRange(1, 0)];
+      |                      ^
+/Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk/System/Library/Frameworks/AppKit.framework/Headers/NSInputManager.h:25:1: note: 'setMarkedText:selectedRange:' has been explicitly marked deprecated here
+   25 | - (void) setMarkedText:(null_unspecified id)string selectedRange:(NSRange)selRange API_DEPRECATED("", macos(10.0,10.6));
+      | ^
+/private/tmp/claude-501/-Volumes-Storage-code-IPlug2-linux/f91df715-d8e2-4a5b-b1d6-6e68afefbe6a/scratchpad/t029-r2/ext-run/formatter-test-all.mm:244:9: warning: 'insertText:' is deprecated: first deprecated in macOS 10.11 - Use -insertText:replacementRange: from NSTextInputClient instead. Since the method is designed to be used solely by the input system, the message should never be sent to a text view from applications. Any content modifications should be via either NSTextStorage or NSText methods. [-Wdeprecated-declarations]
+  244 |     [ew insertText:@"5"];
+      |         ^
+/Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk/System/Library/Frameworks/AppKit.framework/Headers/NSTextView.h:123:1: note: 'insertText:' has been explicitly marked deprecated here
+  123 | - (void)insertText:(id)insertString API_DEPRECATED("Use -insertText:replacementRange: from NSTextInputClient instead. Since the method is designed to be used solely by the input system, the message should never be sent to a text view from applications. Any content modifications should be via either NSTextStorage or NSText methods.", macos(10.0,10.11));
+      | ^
+2 warnings generated.
+ok   backspace in '10.00 kHz' (was rejected): got '10.00 kH' expected '10.00 kH'
+ok   growth of a text already past the length limit rejected: got '10.00 kH' expected '10.00 kH'
+ok   digit typed inside units text: got '105.00 kHz' expected '105.00 kHz'
+ok   letter rejected for a numeric param: got '105.00 kHz' expected '105.00 kHz'
+ok   typing over the whole selection: got '7' expected '7'
+ok   growth past the length limit rejected: got '7' expected '7'
+ok   up to the length limit: got '7123456' expected '7123456'
+ok   paste with letters rejected: got '7123456' expected '7123456'
+ok   units typed for a parsing param: got '1.06 kHz' expected '1.06 kHz'
+ok   x pasteboard paste of digits in the middle: got '1012.00 kHz' expected '1012.00 kHz'
+ok   x pasteboard paste with a letter in the middle rejected: got '1012.00 kHz' expected '1012.00 kHz'
+ok   x forward delete: got '1012.0 kHz' expected '1012.0 kHz'
+ok   x replace selection with a longer valid string: got '1012.125 kHz' expected '1012.125 kHz'
+ok   x letter equal to its neighbour rejected (diff ambiguity): got '1012.125 kHz' expected '1012.125 kHz'
+ok   x digit equal to its neighbour accepted: got '10122.125 kHz' expected '10122.125 kHz'
+ok   x surrogate pair rejected for numeric: got '10122.125 kHz' expected '10122.125 kHz'
+ok   x same-length replacement over the limit: got '10.25 kHz' expected '10.25 kHz'
+ok   x growing replacement over the limit rejected: got '10.25 kHz' expected '10.25 kHz'
+ok   x shrinking replacement over the limit: got '10.5 kHz' expected '10.5 kHz'
+ok   x at the limit: replace one char: got '1239567' expected '1239567'
+ok   x at the limit: append rejected: got '1239567' expected '1239567'
+ok   x at the limit: backspace then type: got '1239568' expected '1239568'
+ok   x parsing param: micro sign: got '250 µs' expected '250 µs'
+ok   x parsing param: IME marked then committed: got '250 µかs' expected '250 µかs'
+ok   x parsing param: pasteboard paste over all: got '1.06 kHz' expected '1.06 kHz'
+ok   x undo of an insertion: got '10.00 kHz' expected '10.00 kHz'
+ok   x redo of an insertion: got '105.00 kHz' expected '105.00 kHz'
+RESULT: PASS
