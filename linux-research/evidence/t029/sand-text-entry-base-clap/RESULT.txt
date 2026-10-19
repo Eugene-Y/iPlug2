@@ -1,0 +1,2 @@
+RESULT: FAIL (1)
+  - steps: lua-expect: 'flt hz 1.1 Hz', expected /flt.hz.1\.06.kHz/ from: local t=reaper.GetTrack(0,0); for i=0,reaper.TrackFX_GetNumParams(t,0)-1 do local _,n=reaper.TrackFX_GetParamName(t,0,i,""); if n=="flt hz" then local _,v=reaper.TrackFX_GetFormattedParamValue(t,0,i,""); out(n,v) end end
