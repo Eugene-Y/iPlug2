@@ -46,7 +46,8 @@ The coordinator keeps this table current. A worker updates only its own task fil
 | [T-037](T-037-duplicate-windows-backslashes.md) | `duplicate.py` on Windows writes backslash paths into mac/iOS/web files (pre-existing, from the T-011 review) | **merged** dc753df33 (review round 2 approve, `notes/32`; real Windows not run) | coordinator (worker + reviewer agents) | T-011 | `Examples/duplicate.py` |
 | [T-038](T-038-vst3-fallback-main-thread.md) | VST3 on Linux without a host run loop: host notifications (`restartComponent`, edits) from the fallback thread; `OnIdle` concurrency (T-010 item 1) | **merged** d3107afc2 (review round 2 approve, `notes/36`) | coordinator (worker + reviewer agents) | T-010, T-013, T-025 | `IPlug/VST3/*` (Linux), `IPlug/Linux/*` |
 | [T-027](T-027-no-product-names.md) | No plug-in names in iPlug2's docs/README/comments/scripts (user rule 2026-10-18, AGENTS §2): audit, rewrite as use cases, merge-time check script | **merged** b9c864d91 (review: approved round 2). For the user: the pre-port "morph rig" comment in `IPlugCLAP.cpp` (on `hvoya`). Bromo/Delta: not added (user 2026-10-22) | coordinator | — | `Documentation/`, `LINUX_PORT_RESEARCH.md`, `CLAUDE.md` |
-| T-015 | P13: repo `README.md` — what works on Linux and how (last of all) | blocked | — | everything else, incl. T-014, T-016..T-021, T-027 | `README.md` |
+| [T-039](T-039-input-methods.md) | Typing through a system input method (IBus, Fcitx: CJK, emoji) in IGraphics text entry; the last open IGraphics parity gap (`notes/22`) | ready (probe, then the user picks the approach) | — | — | IGraphicsLinux* |
+| T-015 | P13: repo `README.md` — what works on Linux and how (last of all; from `notes/22`, current as of 2026-11-17) | blocked | — | everything else, incl. T-014, T-033, T-039 | `README.md` |
 
 ## Priority (user, 2026-10-16): Gneiss and Sand as fully working Linux plug-ins first
 

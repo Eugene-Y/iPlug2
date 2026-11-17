@@ -1,4 +1,4 @@
-# Coordinator status — snapshot 2026-10-18 (second coordinator, after the T-028 and T-010 merges)
+# Coordinator status — snapshot 2026-11-17 (every task merged up to T-030; cleanup; T-039 filed)
 
 This is the coordinator's handover file: where things stand and what waits on whom. A cold session reads it after `AGENTS.md`; a new **coordinator** then reads `COORDINATOR.md` (how the role works).
 - Task-level detail lives in `tasks/README.md` and the task files.
@@ -19,10 +19,10 @@ Update it at every merge or user decision.
 | Sand `linux-experiment` | `/Volumes/Storage/code/hvoya/Sand-linux` (on `origin` since 2026-10-18) | f745d91 (aa3e46d new makedist-linux → `hvoya/distr/Sand`; merge of master d2294da); earlier: T-012: 4dcd5cd CMake, 2456460 `std::isfinite`, 60c5b96 presets + workspace, e259e96 C++23, cec9c1d `.clangd` → `compile_flags.txt` (user's D1). Needs GCC 13 on 22.04 (`iplug2-linux:22.04-gcc13`); master merged up to 0b71747 (87ccdbf, 2026-10-18) |
 
 ## In flight
-- **T-028 merged 2026-10-18** (Gneiss master c6f4442, linux-experiment f799cb3, hvoya-linux 9f9afa0e9). **T-025 merged 2026-10-19** (1e0e4be70; `hvoya` 8ca9f3324). Also merged 2026-10-19: T-027 (b9c864d91), T-020 (aa42322c2), T-016 (8a0d19093; new T-031/T-032/T-033). Waiting: T-023, T-029 (proposals for the user); T-013 and T-009's VM part wait for the VM (virgl hang 2026-10-19 ~10:20, needs Force Stop + Start in UTM). **T-010 merged 2026-10-18** (11ca71243): no Gneiss code change; VST3 latency from the fallback thread left as is (user), T-013 item 7 checks Bitwig/Renoise.
-- **T-019 merged 2026-10-18** (tooltips + XDND). Drops in other hosts are T-013's item 8.
-- **T-013 progress merged 2026-10-21:** Renoise (d6a361df0; XEmbed FOCUS_OUT/FOCUS_IN pairing fixes text entry in Renoise), drops + T-020's VM checks + PC checklist (c62128b28). Left in T-013: Qtractor, Zrythm, a Wayland session, final review.
-- **Merged 2026-10-21:** T-011 (839e1b51d, `duplicate.py` out-of-tree paths), T-031 (cbb4d7105, REAPER extensions on Linux; done in another chat). **T-022** (APP JACK MIDI, another chat) merged 2026-10-22.
+- **Every task up to T-038 is merged** except those below; the last merges were T-013 and T-009 (2026-10-25), T-017 and T-030 (2026-10-26). History: merge log in `tasks/README.md`.
+- **Open:** T-029 (proposal, waits for the user), T-033 (ready; its workflow change needs the user's OK), T-039 (ready, filed 2026-11-17), T-014 LV2, T-015 README (last). Parity table `notes/22` is current as of 2026-11-17: the open gaps are T-039 and T-033.
+- **Not on the board yet:** landing `hvoya-linux` in `hvoya` (order, mac/win checks after the merge); the user deferred planning it (2026-11-17).
+- **The user's own checks on real hardware:** `notes/25-real-hardware-testing.md`, `notes/25-tester-checklist.md` (Bitwig/x86_64 included).
 - **Cleanup 2026-11-17:** worktrees and branches of every merged task removed; only `linux/T-029` remains. Their untracked merge-smoke evidence moved to this checkout's `evidence/merge-smoke/`; T-018's Linux Skia libraries and headers (without `third_party`, which `git-sync-deps` restores) moved to this checkout's ignored `Dependencies/Build/`.
 - Nothing else is mid-merge. Latest release archives (T-021 flow on the merged tree, smoke PASS): `linux-research/build/m021-dist/` (ignored, local only).
 
@@ -36,8 +36,8 @@ Update it at every merge or user decision.
 - **T-017 (WebView, merged 2026-10-26):** new dependency WebKitGTK 4.1 (≥ 2.40) for web-view UIs only; `iplug2-linux:24.04` extended (old tag `-pre-t017`); the 22.04-gcc13 release images need the `docker/webview` layer before a web-view project can be packaged — add it now or when a product needs it?
 - **T-011 left:** port `duplicate.py` to `hvoya`? Is VS Code on one out-of-tree duplicate + gdb for the others enough for its first acceptance box?
 - **Decisions:** `RestorePreset` question (T-023 merged), T-029 (S-1 text entry, (a) and/or (b); typing check on mac).
-- **More decisions (2026-10-19 evening):** IME via IBus/Fcitx (deviation or task); reword the pre-port "morph rig" comment in `IPlugCLAP.cpp` on `hvoya`; T-033's CI workflow change.
-- **Pushed 2026-10-20 (the user's permission for this push):** `hvoya` f743742bc, hvoya-linux 5cb35ed39, Gneiss `master` b1733b7 + `linux-experiment` 773867e, Sand `master` d2294da + `linux-experiment` 052a0bc. Default stays: the user pushes; Claude only with a fresh permission.
+- **More decisions (2026-10-19 evening):** reword the pre-port "morph rig" comment in `IPlugCLAP.cpp` on `hvoya`; T-033's CI workflow change. (IME: became task T-039, 2026-11-17; which approach is still the user's pick after its probe.)
+- **Pushes:** default stays: the user pushes; Claude only with a fresh permission. Last by Claude: 2026-11-17, `hvoya-linux` and `linux-tasks/T-029` to `gene` (user's permission).
 0. **Gneiss:** say "commit" for the MANUAL note in `linux-experiment` (T10-1); on mac, type "1.06 kHz" into REAPER's parameter window for Gneiss (the T-028 Release build is installed in `~/Library`).
 1. **Pushes**: everything was pushed on 2026-10-18 with the user's one-off permission (iPlug2 `hvoya` 4fbfc579d and `hvoya-linux` 045b3ca11 to `gene`, Sand and Gneiss `master` + `linux-experiment` to `origin`). The default stays: the user pushes; Claude pushes only with a fresh permission in the current request. `gene` is https without credentials: push to `git@github.com:Eugene-Y/iPlug2.git` (Gneiss: `git@github.com:Eugene-Y/Gneiss.git`) with explicit refspecs, then fetch into `refs/remotes/...`.
 2. **After T-024 (F2):** add `_midiCCMediator.OnIdle();` to `OnIdle` in DMT, Melter, Crust_new (uncommitted one-line changes are ready in `hvoya/DMT-t024`, `Melter-t024`, `Crust_new-t024`; DMT and Melter don't build with current hvoya anyway; Crust_new has the user's own uncommitted edits) and in Scape (not git). Without it their knobs stop following CC (audio still follows).
@@ -47,6 +47,7 @@ Update it at every merge or user decision.
 6. Gneiss morph bugs (2026-10-16): fixed by the user (hvoya 0b2d8dbef, Gneiss 3cf2e2e), synced.
 
 ## Decisions already made by the user (don't re-ask)
+- **2026-11-17:** system input methods (IBus/Fcitx) are a task, not a deviation → T-039. Planning the landing of `hvoya-linux` in `hvoya`: later.
 - **2026-10-23:** T-010 item 1 (VST3 host notifications from the fallback thread): fix it → T-038. Qtractor CLAP timer bug: draft report in `notes/35`, the user may send it.
 - **2026-10-22:** no Bromo/Delta in `check-product-names.sh` (the user asks for that later if needed). T-032: make the dialogs async unless there is a weighty reason they were sync; test it. T-011: ticket the Windows backslash bug (T-037); Gneiss IDE patch committed on `linux-experiment` (6246fb7). T-035: there is no tester group (the user tests alone with Claude); tester docs must just be clear and simple, the report script stays an optional step. T-013 Carla main VST3 off-thread run-loop crash: document as a host bug, no framework guard against individual hosts' bugs. T-036: merge into Sand `master`, put docs into the archives, Sand gets a placeholder manual; Sand's scripts should work like Gneiss's. The coordinator may commit and push what is needed. Still open: the rest of "Waiting on the user", the user's real-USB Linux test.
 - **2026-10-18: T-028** (Gneiss C3/C5/tail) runs in a separate chat; it may commit on `fix/t028-input-text-tail` (not `master`). Declaring a tail changes mac/win host behaviour: the executor asks the user first. Approach for C3: process in `output` (as Sand F5), input copies preallocated in the constructor.
