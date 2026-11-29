@@ -35,78 +35,79 @@ struct JackFunctions
     if (!pLib)
       return;
 
-    // dlsym through the library's handle finds libjack's own definitions, never the forwarders below.
+    // dlsym through the library's handle finds libjack's own definitions, never the forwarders below. A symbol an
+    // older libjack lacks stays null and only its own forwarder falls back.
     auto load = [pLib](auto& pFunc, const char* name) {
       pFunc = reinterpret_cast<std::remove_reference_t<decltype(pFunc)>>(dlsym(pLib, name));
     };
-    load(activate, "jack_activate");
-    load(clientClose, "jack_client_close");
-    load(clientOpen, "jack_client_open");
-    load(connect, "jack_connect");
-    load(deactivate, "jack_deactivate");
-    load(free, "jack_free");
-    load(getBufferSize, "jack_get_buffer_size");
-    load(getPorts, "jack_get_ports");
-    load(getSampleRate, "jack_get_sample_rate");
-    load(getTime, "jack_get_time");
-    load(midiClearBuffer, "jack_midi_clear_buffer");
-    load(midiEventGet, "jack_midi_event_get");
-    load(midiEventReserve, "jack_midi_event_reserve");
-    load(midiGetEventCount, "jack_midi_get_event_count");
-    load(onShutdown, "jack_on_shutdown");
-    load(portByName, "jack_port_by_name");
-    load(portGetBuffer, "jack_port_get_buffer");
-    load(portGetLatency, "jack_port_get_latency");
-    load(portGetLatencyRange, "jack_port_get_latency_range");
-    load(portName, "jack_port_name");
-    load(portRegister, "jack_port_register");
-    load(portRename, "jack_port_rename");
-    load(portSetName, "jack_port_set_name");
-    load(portUnregister, "jack_port_unregister");
-    load(ringbufferCreate, "jack_ringbuffer_create");
-    load(ringbufferFree, "jack_ringbuffer_free");
-    load(ringbufferRead, "jack_ringbuffer_read");
-    load(ringbufferReadSpace, "jack_ringbuffer_read_space");
-    load(ringbufferWrite, "jack_ringbuffer_write");
-    load(setClientRegistrationCallback, "jack_set_client_registration_callback");
-    load(setErrorFunction, "jack_set_error_function");
-    load(setProcessCallback, "jack_set_process_callback");
-    load(setXrunCallback, "jack_set_xrun_callback");
+    load(mActivate, "jack_activate");
+    load(mClientClose, "jack_client_close");
+    load(mClientOpen, "jack_client_open");
+    load(mConnect, "jack_connect");
+    load(mDeactivate, "jack_deactivate");
+    load(mFree, "jack_free");
+    load(mGetBufferSize, "jack_get_buffer_size");
+    load(mGetPorts, "jack_get_ports");
+    load(mGetSampleRate, "jack_get_sample_rate");
+    load(mGetTime, "jack_get_time");
+    load(mMidiClearBuffer, "jack_midi_clear_buffer");
+    load(mMidiEventGet, "jack_midi_event_get");
+    load(mMidiEventReserve, "jack_midi_event_reserve");
+    load(mMidiGetEventCount, "jack_midi_get_event_count");
+    load(mOnShutdown, "jack_on_shutdown");
+    load(mPortByName, "jack_port_by_name");
+    load(mPortGetBuffer, "jack_port_get_buffer");
+    load(mPortGetLatency, "jack_port_get_latency");
+    load(mPortGetLatencyRange, "jack_port_get_latency_range");
+    load(mPortName, "jack_port_name");
+    load(mPortRegister, "jack_port_register");
+    load(mPortRename, "jack_port_rename");
+    load(mPortSetName, "jack_port_set_name");
+    load(mPortUnregister, "jack_port_unregister");
+    load(mRingbufferCreate, "jack_ringbuffer_create");
+    load(mRingbufferFree, "jack_ringbuffer_free");
+    load(mRingbufferRead, "jack_ringbuffer_read");
+    load(mRingbufferReadSpace, "jack_ringbuffer_read_space");
+    load(mRingbufferWrite, "jack_ringbuffer_write");
+    load(mSetClientRegistrationCallback, "jack_set_client_registration_callback");
+    load(mSetErrorFunction, "jack_set_error_function");
+    load(mSetProcessCallback, "jack_set_process_callback");
+    load(mSetXrunCallback, "jack_set_xrun_callback");
   }
 
-  decltype(&jack_activate) activate = nullptr;
-  decltype(&jack_client_close) clientClose = nullptr;
-  decltype(&jack_client_open) clientOpen = nullptr;
-  decltype(&jack_connect) connect = nullptr;
-  decltype(&jack_deactivate) deactivate = nullptr;
-  decltype(&jack_free) free = nullptr;
-  decltype(&jack_get_buffer_size) getBufferSize = nullptr;
-  decltype(&jack_get_ports) getPorts = nullptr;
-  decltype(&jack_get_sample_rate) getSampleRate = nullptr;
-  decltype(&jack_get_time) getTime = nullptr;
-  decltype(&jack_midi_clear_buffer) midiClearBuffer = nullptr;
-  decltype(&jack_midi_event_get) midiEventGet = nullptr;
-  decltype(&jack_midi_event_reserve) midiEventReserve = nullptr;
-  decltype(&jack_midi_get_event_count) midiGetEventCount = nullptr;
-  decltype(&jack_on_shutdown) onShutdown = nullptr;
-  decltype(&jack_port_by_name) portByName = nullptr;
-  decltype(&jack_port_get_buffer) portGetBuffer = nullptr;
-  decltype(&jack_port_get_latency) portGetLatency = nullptr;
-  decltype(&jack_port_get_latency_range) portGetLatencyRange = nullptr;
-  decltype(&jack_port_name) portName = nullptr;
-  decltype(&jack_port_register) portRegister = nullptr;
-  decltype(&jack_port_rename) portRename = nullptr;
-  decltype(&jack_port_set_name) portSetName = nullptr;
-  decltype(&jack_port_unregister) portUnregister = nullptr;
-  decltype(&jack_ringbuffer_create) ringbufferCreate = nullptr;
-  decltype(&jack_ringbuffer_free) ringbufferFree = nullptr;
-  decltype(&jack_ringbuffer_read) ringbufferRead = nullptr;
-  decltype(&jack_ringbuffer_read_space) ringbufferReadSpace = nullptr;
-  decltype(&jack_ringbuffer_write) ringbufferWrite = nullptr;
-  decltype(&jack_set_client_registration_callback) setClientRegistrationCallback = nullptr;
-  decltype(&jack_set_error_function) setErrorFunction = nullptr;
-  decltype(&jack_set_process_callback) setProcessCallback = nullptr;
-  decltype(&jack_set_xrun_callback) setXrunCallback = nullptr;
+  decltype(&jack_activate) mActivate = nullptr;
+  decltype(&jack_client_close) mClientClose = nullptr;
+  decltype(&jack_client_open) mClientOpen = nullptr;
+  decltype(&jack_connect) mConnect = nullptr;
+  decltype(&jack_deactivate) mDeactivate = nullptr;
+  decltype(&jack_free) mFree = nullptr;
+  decltype(&jack_get_buffer_size) mGetBufferSize = nullptr;
+  decltype(&jack_get_ports) mGetPorts = nullptr;
+  decltype(&jack_get_sample_rate) mGetSampleRate = nullptr;
+  decltype(&jack_get_time) mGetTime = nullptr;
+  decltype(&jack_midi_clear_buffer) mMidiClearBuffer = nullptr;
+  decltype(&jack_midi_event_get) mMidiEventGet = nullptr;
+  decltype(&jack_midi_event_reserve) mMidiEventReserve = nullptr;
+  decltype(&jack_midi_get_event_count) mMidiGetEventCount = nullptr;
+  decltype(&jack_on_shutdown) mOnShutdown = nullptr;
+  decltype(&jack_port_by_name) mPortByName = nullptr;
+  decltype(&jack_port_get_buffer) mPortGetBuffer = nullptr;
+  decltype(&jack_port_get_latency) mPortGetLatency = nullptr;
+  decltype(&jack_port_get_latency_range) mPortGetLatencyRange = nullptr;
+  decltype(&jack_port_name) mPortName = nullptr;
+  decltype(&jack_port_register) mPortRegister = nullptr;
+  decltype(&jack_port_rename) mPortRename = nullptr;
+  decltype(&jack_port_set_name) mPortSetName = nullptr;
+  decltype(&jack_port_unregister) mPortUnregister = nullptr;
+  decltype(&jack_ringbuffer_create) mRingbufferCreate = nullptr;
+  decltype(&jack_ringbuffer_free) mRingbufferFree = nullptr;
+  decltype(&jack_ringbuffer_read) mRingbufferRead = nullptr;
+  decltype(&jack_ringbuffer_read_space) mRingbufferReadSpace = nullptr;
+  decltype(&jack_ringbuffer_write) mRingbufferWrite = nullptr;
+  decltype(&jack_set_client_registration_callback) mSetClientRegistrationCallback = nullptr;
+  decltype(&jack_set_error_function) mSetErrorFunction = nullptr;
+  decltype(&jack_set_process_callback) mSetProcessCallback = nullptr;
+  decltype(&jack_set_xrun_callback) mSetXrunCallback = nullptr;
 };
 
 const JackFunctions& Jack()
@@ -119,197 +120,237 @@ constexpr int kNoJack = -1;
 
 } // namespace
 
+// Hidden, so that even an executable linked with -rdynamic never offers these to libjack or to another library that
+// loads it (ALSA's JACK plug-in): their calls always reach the real JACK.
+#pragma GCC visibility push(hidden)
+
 extern "C" {
 
+// Of the options that take an extra argument, only JackServerName is forwarded: nothing here passes JackSessionID.
 jack_client_t* jack_client_open(const char* clientName, jack_options_t options, jack_status_t* pStatus, ...)
 {
-  if (!Jack().clientOpen)
+  const JackFunctions& jack = Jack();
+  if (!jack.mClientOpen)
   {
     if (pStatus)
       *pStatus = static_cast<jack_status_t>(JackFailure | JackServerFailed);
     return nullptr;
   }
   if (!(options & JackServerName))
-    return Jack().clientOpen(clientName, options, pStatus);
+    return jack.mClientOpen(clientName, options, pStatus);
 
   va_list args;
   va_start(args, pStatus);
   const char* serverName = va_arg(args, const char*);
   va_end(args);
-  return Jack().clientOpen(clientName, options, pStatus, serverName);
+  return jack.mClientOpen(clientName, options, pStatus, serverName);
 }
 
-// Without libjack no client exists, so the calls below that take a client, a port or a buffer are not reached; their
-// fallbacks only keep a misbehaving caller from crashing.
+// Without libjack, RtAudio and RtMidi still set the error function and create, write and free ring buffers (null
+// here); everything that takes a client or a port comes only after a client opened.
 
 int jack_client_close(jack_client_t* pClient)
 {
-  return Jack().clientClose ? Jack().clientClose(pClient) : kNoJack;
+  const JackFunctions& jack = Jack();
+  return jack.mClientClose ? jack.mClientClose(pClient) : kNoJack;
 }
 
 int jack_activate(jack_client_t* pClient)
 {
-  return Jack().activate ? Jack().activate(pClient) : kNoJack;
+  const JackFunctions& jack = Jack();
+  return jack.mActivate ? jack.mActivate(pClient) : kNoJack;
 }
 
 int jack_deactivate(jack_client_t* pClient)
 {
-  return Jack().deactivate ? Jack().deactivate(pClient) : kNoJack;
+  const JackFunctions& jack = Jack();
+  return jack.mDeactivate ? jack.mDeactivate(pClient) : kNoJack;
 }
 
 int jack_connect(jack_client_t* pClient, const char* sourcePort, const char* destinationPort)
 {
-  return Jack().connect ? Jack().connect(pClient, sourcePort, destinationPort) : kNoJack;
+  const JackFunctions& jack = Jack();
+  return jack.mConnect ? jack.mConnect(pClient, sourcePort, destinationPort) : kNoJack;
 }
 
-void jack_free(void* ptr)
+void jack_free(void* pPtr)
 {
-  if (Jack().free)
-    Jack().free(ptr);
+  const JackFunctions& jack = Jack();
+  if (jack.mFree)
+    jack.mFree(pPtr);
 }
 
 jack_nframes_t jack_get_buffer_size(jack_client_t* pClient)
 {
-  return Jack().getBufferSize ? Jack().getBufferSize(pClient) : 0;
+  const JackFunctions& jack = Jack();
+  return jack.mGetBufferSize ? jack.mGetBufferSize(pClient) : 0;
 }
 
 jack_nframes_t jack_get_sample_rate(jack_client_t* pClient)
 {
-  return Jack().getSampleRate ? Jack().getSampleRate(pClient) : 0;
+  const JackFunctions& jack = Jack();
+  return jack.mGetSampleRate ? jack.mGetSampleRate(pClient) : 0;
 }
 
 const char** jack_get_ports(jack_client_t* pClient, const char* portNamePattern, const char* typeNamePattern,
                             unsigned long flags)
 {
-  return Jack().getPorts ? Jack().getPorts(pClient, portNamePattern, typeNamePattern, flags) : nullptr;
+  const JackFunctions& jack = Jack();
+  return jack.mGetPorts ? jack.mGetPorts(pClient, portNamePattern, typeNamePattern, flags) : nullptr;
 }
 
 jack_time_t jack_get_time()
 {
-  return Jack().getTime ? Jack().getTime() : 0;
+  const JackFunctions& jack = Jack();
+  return jack.mGetTime ? jack.mGetTime() : 0;
 }
 
 void jack_midi_clear_buffer(void* pPortBuffer)
 {
-  if (Jack().midiClearBuffer)
-    Jack().midiClearBuffer(pPortBuffer);
+  const JackFunctions& jack = Jack();
+  if (jack.mMidiClearBuffer)
+    jack.mMidiClearBuffer(pPortBuffer);
 }
 
 int jack_midi_event_get(jack_midi_event_t* pEvent, void* pPortBuffer, uint32_t eventIndex)
 {
-  return Jack().midiEventGet ? Jack().midiEventGet(pEvent, pPortBuffer, eventIndex) : kNoJack;
+  const JackFunctions& jack = Jack();
+  return jack.mMidiEventGet ? jack.mMidiEventGet(pEvent, pPortBuffer, eventIndex) : kNoJack;
 }
 
 jack_midi_data_t* jack_midi_event_reserve(void* pPortBuffer, jack_nframes_t time, size_t dataSize)
 {
-  return Jack().midiEventReserve ? Jack().midiEventReserve(pPortBuffer, time, dataSize) : nullptr;
+  const JackFunctions& jack = Jack();
+  return jack.mMidiEventReserve ? jack.mMidiEventReserve(pPortBuffer, time, dataSize) : nullptr;
 }
 
 uint32_t jack_midi_get_event_count(void* pPortBuffer)
 {
-  return Jack().midiGetEventCount ? Jack().midiGetEventCount(pPortBuffer) : 0;
+  const JackFunctions& jack = Jack();
+  return jack.mMidiGetEventCount ? jack.mMidiGetEventCount(pPortBuffer) : 0;
 }
 
 void jack_on_shutdown(jack_client_t* pClient, JackShutdownCallback shutdownCallback, void* pArg)
 {
-  if (Jack().onShutdown)
-    Jack().onShutdown(pClient, shutdownCallback, pArg);
+  const JackFunctions& jack = Jack();
+  if (jack.mOnShutdown)
+    jack.mOnShutdown(pClient, shutdownCallback, pArg);
 }
 
 jack_port_t* jack_port_by_name(jack_client_t* pClient, const char* portName)
 {
-  return Jack().portByName ? Jack().portByName(pClient, portName) : nullptr;
+  const JackFunctions& jack = Jack();
+  return jack.mPortByName ? jack.mPortByName(pClient, portName) : nullptr;
 }
 
 void* jack_port_get_buffer(jack_port_t* pPort, jack_nframes_t nFrames)
 {
-  return Jack().portGetBuffer ? Jack().portGetBuffer(pPort, nFrames) : nullptr;
+  const JackFunctions& jack = Jack();
+  return jack.mPortGetBuffer ? jack.mPortGetBuffer(pPort, nFrames) : nullptr;
 }
 
 jack_nframes_t jack_port_get_latency(jack_port_t* pPort)
 {
-  return Jack().portGetLatency ? Jack().portGetLatency(pPort) : 0;
+  const JackFunctions& jack = Jack();
+  return jack.mPortGetLatency ? jack.mPortGetLatency(pPort) : 0;
 }
 
 void jack_port_get_latency_range(jack_port_t* pPort, jack_latency_callback_mode_t mode, jack_latency_range_t* pRange)
 {
-  if (Jack().portGetLatencyRange)
-    Jack().portGetLatencyRange(pPort, mode, pRange);
+  const JackFunctions& jack = Jack();
+  if (jack.mPortGetLatencyRange)
+    jack.mPortGetLatencyRange(pPort, mode, pRange);
   else if (pRange)
     *pRange = {};
 }
 
 const char* jack_port_name(const jack_port_t* pPort)
 {
-  return Jack().portName ? Jack().portName(pPort) : "";
+  const JackFunctions& jack = Jack();
+  return jack.mPortName ? jack.mPortName(pPort) : "";
 }
 
 jack_port_t* jack_port_register(jack_client_t* pClient, const char* portName, const char* portType,
                                 unsigned long flags, unsigned long bufferSize)
 {
-  return Jack().portRegister ? Jack().portRegister(pClient, portName, portType, flags, bufferSize) : nullptr;
+  const JackFunctions& jack = Jack();
+  return jack.mPortRegister ? jack.mPortRegister(pClient, portName, portType, flags, bufferSize) : nullptr;
 }
 
 int jack_port_rename(jack_client_t* pClient, jack_port_t* pPort, const char* portName)
 {
-  return Jack().portRename ? Jack().portRename(pClient, pPort, portName) : kNoJack;
+  const JackFunctions& jack = Jack();
+  return jack.mPortRename ? jack.mPortRename(pClient, pPort, portName) : kNoJack;
 }
 
 int jack_port_set_name(jack_port_t* pPort, const char* portName)
 {
-  return Jack().portSetName ? Jack().portSetName(pPort, portName) : kNoJack;
+  const JackFunctions& jack = Jack();
+  return jack.mPortSetName ? jack.mPortSetName(pPort, portName) : kNoJack;
 }
 
 int jack_port_unregister(jack_client_t* pClient, jack_port_t* pPort)
 {
-  return Jack().portUnregister ? Jack().portUnregister(pClient, pPort) : kNoJack;
+  const JackFunctions& jack = Jack();
+  return jack.mPortUnregister ? jack.mPortUnregister(pClient, pPort) : kNoJack;
 }
 
 jack_ringbuffer_t* jack_ringbuffer_create(size_t size)
 {
-  return Jack().ringbufferCreate ? Jack().ringbufferCreate(size) : nullptr;
+  const JackFunctions& jack = Jack();
+  return jack.mRingbufferCreate ? jack.mRingbufferCreate(size) : nullptr;
 }
 
 void jack_ringbuffer_free(jack_ringbuffer_t* pRingbuffer)
 {
-  if (Jack().ringbufferFree && pRingbuffer)
-    Jack().ringbufferFree(pRingbuffer);
+  const JackFunctions& jack = Jack();
+  if (jack.mRingbufferFree && pRingbuffer)
+    jack.mRingbufferFree(pRingbuffer);
 }
 
 size_t jack_ringbuffer_read(jack_ringbuffer_t* pRingbuffer, char* pDest, size_t count)
 {
-  return Jack().ringbufferRead && pRingbuffer ? Jack().ringbufferRead(pRingbuffer, pDest, count) : 0;
+  const JackFunctions& jack = Jack();
+  return jack.mRingbufferRead && pRingbuffer ? jack.mRingbufferRead(pRingbuffer, pDest, count) : 0;
 }
 
 size_t jack_ringbuffer_read_space(const jack_ringbuffer_t* pRingbuffer)
 {
-  return Jack().ringbufferReadSpace && pRingbuffer ? Jack().ringbufferReadSpace(pRingbuffer) : 0;
+  const JackFunctions& jack = Jack();
+  return jack.mRingbufferReadSpace && pRingbuffer ? jack.mRingbufferReadSpace(pRingbuffer) : 0;
 }
 
 size_t jack_ringbuffer_write(jack_ringbuffer_t* pRingbuffer, const char* pSrc, size_t count)
 {
-  return Jack().ringbufferWrite && pRingbuffer ? Jack().ringbufferWrite(pRingbuffer, pSrc, count) : 0;
+  const JackFunctions& jack = Jack();
+  return jack.mRingbufferWrite && pRingbuffer ? jack.mRingbufferWrite(pRingbuffer, pSrc, count) : 0;
 }
 
 int jack_set_client_registration_callback(jack_client_t* pClient, JackClientRegistrationCallback callback, void* pArg)
 {
-  return Jack().setClientRegistrationCallback ? Jack().setClientRegistrationCallback(pClient, callback, pArg) : kNoJack;
+  const JackFunctions& jack = Jack();
+  return jack.mSetClientRegistrationCallback ? jack.mSetClientRegistrationCallback(pClient, callback, pArg) : kNoJack;
 }
 
 void jack_set_error_function(void (*pFunc)(const char*))
 {
-  if (Jack().setErrorFunction)
-    Jack().setErrorFunction(pFunc);
+  const JackFunctions& jack = Jack();
+  if (jack.mSetErrorFunction)
+    jack.mSetErrorFunction(pFunc);
 }
 
 int jack_set_process_callback(jack_client_t* pClient, JackProcessCallback callback, void* pArg)
 {
-  return Jack().setProcessCallback ? Jack().setProcessCallback(pClient, callback, pArg) : kNoJack;
+  const JackFunctions& jack = Jack();
+  return jack.mSetProcessCallback ? jack.mSetProcessCallback(pClient, callback, pArg) : kNoJack;
 }
 
 int jack_set_xrun_callback(jack_client_t* pClient, JackXRunCallback callback, void* pArg)
 {
-  return Jack().setXrunCallback ? Jack().setXrunCallback(pClient, callback, pArg) : kNoJack;
+  const JackFunctions& jack = Jack();
+  return jack.mSetXrunCallback ? jack.mSetXrunCallback(pClient, callback, pArg) : kNoJack;
 }
 
 } // extern "C"
+
+#pragma GCC visibility pop
