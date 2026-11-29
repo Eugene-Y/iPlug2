@@ -57,7 +57,6 @@ struct JackFunctions
     load(mOnShutdown, "jack_on_shutdown");
     load(mPortByName, "jack_port_by_name");
     load(mPortGetBuffer, "jack_port_get_buffer");
-    load(mPortGetLatency, "jack_port_get_latency");
     load(mPortGetLatencyRange, "jack_port_get_latency_range");
     load(mPortName, "jack_port_name");
     load(mPortRegister, "jack_port_register");
@@ -92,7 +91,6 @@ struct JackFunctions
   decltype(&jack_on_shutdown) mOnShutdown = nullptr;
   decltype(&jack_port_by_name) mPortByName = nullptr;
   decltype(&jack_port_get_buffer) mPortGetBuffer = nullptr;
-  decltype(&jack_port_get_latency) mPortGetLatency = nullptr;
   decltype(&jack_port_get_latency_range) mPortGetLatencyRange = nullptr;
   decltype(&jack_port_name) mPortName = nullptr;
   decltype(&jack_port_register) mPortRegister = nullptr;
@@ -247,12 +245,6 @@ void* jack_port_get_buffer(jack_port_t* pPort, jack_nframes_t nFrames)
 {
   const JackFunctions& jack = Jack();
   return jack.mPortGetBuffer ? jack.mPortGetBuffer(pPort, nFrames) : nullptr;
-}
-
-jack_nframes_t jack_port_get_latency(jack_port_t* pPort)
-{
-  const JackFunctions& jack = Jack();
-  return jack.mPortGetLatency ? jack.mPortGetLatency(pPort) : 0;
 }
 
 void jack_port_get_latency_range(jack_port_t* pPort, jack_latency_callback_mode_t mode, jack_latency_range_t* pRange)

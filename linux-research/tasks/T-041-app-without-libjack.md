@@ -1,6 +1,6 @@
 # T-041 — The standalone app starts without libjack.so.0
 
-- **Status:** in progress
+- **Status:** review-done (round 2 approve, 2026-11-29)
 - **Owner:** coordinator session (real-hardware test findings, 2026-11-29)
 - **Branch/worktree:** `linux/T-041` from `hvoya-linux`, `/Volumes/Storage/code/IPlug2-T-041`
 - **Depends on:** —
@@ -12,11 +12,11 @@ Real-hardware test (ASUS laptop, Ubuntu 24.04.5 desktop, default install): neith
 the app grid or a terminal: `error while loading shared libraries: libjack.so.0: cannot open shared object file`
 (exit 127; `ldd`: libjack the only missing library). Ubuntu's default desktop has no libjack.so.0 on the library path
 (PipeWire's JACK library is not on it unless `pipewire-jack`'s config is installed). The APP linked libjack directly
-(`${JACK_LINK_LIBRARIES}`) because RtAudio's and RtMidi's JACK backends call 33 `jack_*` functions. The README and
+(`${JACK_LINK_LIBRARIES}`) because RtAudio's and RtMidi's JACK backends call 32 `jack_*` functions. The README and
 notes/25 claimed every Ubuntu desktop has the library. Workaround on the laptop: `sudo apt install libjack-jackd2-0`.
 
 ## Fix
-`IPlug/Linux/IPlugLinuxJack.cpp` defines those 33 functions (`extern "C"`, JACK's own prototypes from its headers) and
+`IPlug/Linux/IPlugLinuxJack.cpp` defines those 32 functions (`extern "C"`, JACK's own prototypes from its headers) and
 forwards each to `libjack.so.0`, `dlopen`ed on the first call (`RTLD_NOW | RTLD_LOCAL`, never unloaded; all symbols
 resolved at once, on the main thread, where RtAudio's and RtMidi's constructors make the first call). Without the
 library, `jack_client_open` fails with `JackFailure | JackServerFailed` and the rest return their error values, so
@@ -30,24 +30,33 @@ build). The release README (package.sh) now lists JACK as optional.
   settings.ini (the forwarders' fallbacks: error function, null ring buffers, failing `jack_client_open`), each ended
   with File > Quit:
   - IPlugEffect APP built from `hvoya-linux` (NEEDED libjack: 1): exit 127 both times, the laptop's exact error;
-  - IPlugEffect and IPlugInstrument APPs from this branch (NEEDED libjack: 0; the 33 forwarders hidden, none in
+  - IPlugEffect and IPlugInstrument APPs from this branch (NEEDED libjack: 0; the forwarders hidden, none in
     `.dynsym`): running after 6 s with one window, "Audio is off (PulseAudio)" resp. "Audio is off (JACK): no device
     found" (a container has no audio), File > Quit exit 0 in all four runs.
 - `evidence/t041/jack-midi/` (`scripts/app-jack-midi-test.sh`, jackd dummy, IPlugInstrument APP from this branch, re-run
   after the review fixes): RESULT PASS — audio and JACK MIDI in/out, driver switches, Cancel/OK, server down then up,
   source and server restarts, File > Quit exit 0, only main and gmain at exit().
 
+- `evidence/t041/vm-pw-jack/` (VM: GNOME/X11, PipeWire 1.0.5 with pipewire-jack and libjack-jackd2-0 installed, no jackd
+  running; `scripts/vm/probe/t041-pw-jack.sh`; IPlugInstrument APP from this branch at 32641a7ba, JACK selected):
+  started plainly it loads jackd2's `libjack.so.0.1.0`, finds no server and shows "Audio is off (JACK)"; started
+  through `pw-jack` it loads PipeWire's `pipewire-0.3/jack/libjack.so.0.3.1005`, no Audio box, 6 PipeWire nodes named
+  after the app (audio runs, `pw-jack.png`). The probe's File > Quit clicks miss under Mutter ("still running"); the
+  quit path is covered by the Docker runs.
+
 ## Open
 - Products: their Linux standalones pick this up from `Scripts/cmake/APP.cmake`; re-check them in the next release
   archives on the laptop (Ubuntu default install, no libjack).
-- PipeWire's libjack: exercised only through the existing VM test of T-022 (not re-run: VM down).
 
 ## Log
 - 2026-11-29: lock taken, worktree created; loader + CMake + README; Docker checks; commit 47e135133.
 - 2026-11-29: review round 1 (below): approve. Fixed: README wording for PipeWire's JACK on Debian/Ubuntu (pw-jack or
   the library path); no-libjack.sh gained the JACK-selected case + File > Quit (evidence rewritten); the fallback
   comment now says what is reached without libjack; one line on JackSessionID; `m` members, `pPtr`, one local
-  reference per forwarder; forwarders hidden (`#pragma GCC visibility`), so -rdynamic cannot expose them.
+  reference per forwarder; forwarders hidden (`#pragma GCC visibility`), so -rdynamic cannot expose them; commit
+  32641a7ba. VM check of PipeWire's JACK through pw-jack (Evidence).
+- 2026-11-29: review round 2 (below): approve. Its nits done: `jack_port_get_latency` dropped (RtAudio's only use is
+  commented out; 32 functions), README "JACK works when …". Hand-over: commits 47e135133, 32641a7ba and this one.
 
 ## Review round 1
 Independent reviewer, fresh context, 2026-11-29. Commit `47e135133` (`hvoya-linux..linux/T-041`).
@@ -127,3 +136,48 @@ Independent reviewer, fresh context, 2026-11-29. Commit `47e135133` (`hvoya-linu
 **Verdict: approve** — no major finding. The two minor doc/comment fixes (README PipeWire wording, the fallback
 comment) are cheap and worth doing before hand-over; the evidence gap is closed by this review's extra run but should
 land in `no-libjack.sh`.
+
+## Review round 2
+Same reviewer, 2026-11-29. Commit `32641a7ba` (diff `47e135133..32641a7ba`). Containers `t041r-vis`, `t041r-nj2`,
+`t041r-j2`, all removed; outputs under `build/t041-review2*` (not committed). VM not used.
+
+**Round-1 findings, re-checked**
+- README PipeWire wording (minor): fixed. The Debian/Ubuntu text now says libjack-jackd2-0 needs a running JACK
+  server, and PipeWire's JACK needs `pw-jack` or the library path set up as pipewire-jack's docs describe; the Fedora
+  text is unchanged and right. No product names.
+- Evidence gap (minor): fixed. `no-libjack.sh` runs each app on the default driver and then with `driver=1` plus saved
+  JACK MIDI ports, each ended by File > Quit. Committed `RESULT.txt`: the old build exits 127 in both cases; the new
+  apps run, "Audio is off (PulseAudio)" and then "Audio is off (JACK)", File > Quit exit 0 in all four runs. I looked at
+  `t041-IPlugInstrument-jack.png` (JACK box, Jack server not found). The PNGs are git-ignored
+  (`linux-research/.gitignore`: `evidence/**/*.png`), as for every task.
+- Fallback comment (minor): fixed and now accurate (error function and ring buffers are reached; client and port
+  calls only come after a client opens).
+- JackSessionID (nit): one line added; fine.
+- Naming (nit): `m` members, `pPtr`, one `const JackFunctions& jack = Jack();` per forwarder; fine.
+- Visibility (nit): `#pragma GCC visibility push(hidden)` / `pop` around the `extern "C"` block. Checked that it
+  works: in the compiled object all 33 `jack_*` are `HIDDEN`; a test executable linked with `-rdynamic` against
+  that object has 0 `jack_*` in `.dynsym` and still calls through to libjack.
+
+**Re-run**
+- Build (`build/t041-review2`): both `RESULT … PASS`, no diagnostic from `IPlugLinuxJack.cpp`. Both binaries:
+  NEEDED libjack 0, undefined `jack_*` 0, defined 33, `.dynsym` `jack_*` 0.
+- `no-libjack.sh` on the rebuilt apps: same lines as the committed `RESULT.txt` (2 apps × 2 cases running, the
+  expected Audio box, File > Quit exit 0). JACK-case stderr: RtApiJack probe "not found" ×3, MidiIn/OutJack "not
+  running" ×3 each. I looked at `t041-review2-IPlugEffect-jack.png`.
+- `app-jack-midi-test.sh` with dummy jackd: `RESULT: PASS`, 36 ok lines, no failures (the same count as the committed
+  `checks.txt`).
+
+**New findings**
+- **nit — `jack_port_get_latency` is never called.** Its only occurrence in RtAudio.cpp (line 2847) is a commented-out
+  line, so its forwarder, function pointer and `load` line are dead code. My round-1 count missed this because it
+  included comments: 32 functions are referenced, not 33. Built standalone with `-Wall`, it is also one of the two
+  `-Wdeprecated-declarations` warnings the file gives (`decltype(&jack_port_get_latency)`,
+  `decltype(&jack_port_set_name)`); the APP build's flags show neither. Dropping it removes one warning and makes
+  "33" read "32" in the Fix/Evidence text. `jack_port_set_name` is genuinely called (RtMidi without
+  `JACK_HAS_PORT_RENAME`), and `jack_port_rename` is reasonable to keep for a build that defines it.
+- **nit — README "JACK is offered when libjack.so.0 can be loaded".** JACK is always listed in Preferences; without
+  the library, choosing it gives "Audio is off (JACK) … Jack server not found". "JACK works when …" would be exact.
+  Wording only.
+
+**Verdict: approve** — every round-1 finding is addressed and verified; no major or minor finding left, only the two
+nits above (optional).
