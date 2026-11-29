@@ -1,9 +1,6 @@
-pid=16274 cmd=build/t043-after/out/IPlugControls --no-io 
+pid=25976 cmd=build/t043-after/out/IPlugControls --no-io 
 --- threads (count name)
       1 IPlugCo:disk$0
-      1 IPlugCo:disk$1
-      1 IPlugCo:disk$2
-      1 IPlugCo:disk$3
       7 IPlugControls
       1 gmain
       1 llvmpipe-0
@@ -13,144 +10,120 @@ pid=16274 cmd=build/t043-after/out/IPlugControls --no-io
       1 llvmpipe-4
       1 llvmpipe-5
 --- backtraces
-Thread 18 (Thread 0xe3c9c973ee00 (LWP 16275) "gmain"):
-#0  0x0000e3c9cb1a0bdc in poll () at /lib/aarch64-linux-gnu/libc.so.6
-#1  0x0000e3c9cbbb1b7c in ??? () at /lib/aarch64-linux-gnu/libglib-2.0.so.0
-#2  0x0000e3c9cbb4ebc8 [PAC] in g_main_context_iteration () at /lib/aarch64-linux-gnu/libglib-2.0.so.0
-#3  0x0000e3c9cbb4ec24 [PAC] in ??? () at /lib/aarch64-linux-gnu/libglib-2.0.so.0
-#4  0x0000e3c9cbb7f618 [PAC] in ??? () at /lib/aarch64-linux-gnu/libglib-2.0.so.0
-#5  0x0000e3c9cb14582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-#6  0x0000e3c9cb1abb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-Thread 17 (Thread 0xe3c9b6e7ee00 (LWP 16276) "llvmpipe-0"):
-#0  0x0000e3c9cb141d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-#1  0x0000e3c9cb1449f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
-#2  0x0000e3c9c16eed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#3  0x0000e3c9c199012c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#4  0x0000e3c9c16eebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#5  0x0000e3c9cb14582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-#6  0x0000e3c9cb1abb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-Thread 16 (Thread 0xe3c9b666ee00 (LWP 16277) "llvmpipe-1"):
-#0  0x0000e3c9cb141d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-#1  0x0000e3c9cb1449f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
-#2  0x0000e3c9c16eed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#3  0x0000e3c9c199012c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#4  0x0000e3c9c16eebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#5  0x0000e3c9cb14582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-#6  0x0000e3c9cb1abb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-Thread 15 (Thread 0xe3c9b5e5ee00 (LWP 16278) "llvmpipe-2"):
-#0  0x0000e3c9cb141d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-#1  0x0000e3c9cb1449f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
-#2  0x0000e3c9c16eed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#3  0x0000e3c9c199012c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#4  0x0000e3c9c16eebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#5  0x0000e3c9cb14582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-#6  0x0000e3c9cb1abb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-Thread 14 (Thread 0xe3c9b564ee00 (LWP 16279) "llvmpipe-3"):
-#0  0x0000e3c9cb141d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-#1  0x0000e3c9cb1449f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
-#2  0x0000e3c9c16eed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#3  0x0000e3c9c199012c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#4  0x0000e3c9c16eebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#5  0x0000e3c9cb14582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-#6  0x0000e3c9cb1abb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-Thread 13 (Thread 0xe3c9b4e3ee00 (LWP 16280) "llvmpipe-4"):
-#0  0x0000e3c9cb141d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-#1  0x0000e3c9cb1449f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
-#2  0x0000e3c9c16eed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#3  0x0000e3c9c199012c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#4  0x0000e3c9c16eebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#5  0x0000e3c9cb14582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-#6  0x0000e3c9cb1abb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-Thread 12 (Thread 0xe3c9afffee00 (LWP 16281) "llvmpipe-5"):
-#0  0x0000e3c9cb141d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-#1  0x0000e3c9cb1449f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
-#2  0x0000e3c9c16eed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#3  0x0000e3c9c199012c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#4  0x0000e3c9c16eebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#5  0x0000e3c9cb14582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-#6  0x0000e3c9cb1abb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-Thread 11 (Thread 0xe3c9af7eee00 (LWP 16282) "IPlugControls"):
-#0  0x0000e3c9cb141d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-#1  0x0000e3c9cb1449f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
-#2  0x0000e3c9c16eed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#3  0x0000e3c9c198bf9c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#4  0x0000e3c9c16eebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#5  0x0000e3c9cb14582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-#6  0x0000e3c9cb1abb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-Thread 10 (Thread 0xe3c9aefdee00 (LWP 16283) "IPlugControls"):
-#0  0x0000e3c9cb141d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-#1  0x0000e3c9cb1449f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
-#2  0x0000e3c9c16eed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#3  0x0000e3c9c198bf9c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#4  0x0000e3c9c16eebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#5  0x0000e3c9cb14582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-#6  0x0000e3c9cb1abb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-Thread 9 (Thread 0xe3c9ae7cee00 (LWP 16284) "IPlugControls"):
-#0  0x0000e3c9cb141d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-#1  0x0000e3c9cb1449f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
-#2  0x0000e3c9c16eed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#3  0x0000e3c9c198bf9c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#4  0x0000e3c9c16eebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#5  0x0000e3c9cb14582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-#6  0x0000e3c9cb1abb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-Thread 8 (Thread 0xe3c9adfbee00 (LWP 16285) "IPlugControls"):
-#0  0x0000e3c9cb141d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-#1  0x0000e3c9cb1449f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
-#2  0x0000e3c9c16eed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#3  0x0000e3c9c198bf9c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#4  0x0000e3c9c16eebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#5  0x0000e3c9cb14582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-#6  0x0000e3c9cb1abb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-Thread 7 (Thread 0xe3c9ad7aee00 (LWP 16286) "IPlugControls"):
-#0  0x0000e3c9cb141d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-#1  0x0000e3c9cb1449f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
-#2  0x0000e3c9c16eed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#3  0x0000e3c9c198bf9c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#4  0x0000e3c9c16eebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#5  0x0000e3c9cb14582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-#6  0x0000e3c9cb1abb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-Thread 6 (Thread 0xe3c9acf9ee00 (LWP 16287) "IPlugControls"):
-#0  0x0000e3c9cb141d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-#1  0x0000e3c9cb1449f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
-#2  0x0000e3c9c16eed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#3  0x0000e3c9c198bf9c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#4  0x0000e3c9c16eebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#5  0x0000e3c9cb14582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-#6  0x0000e3c9cb1abb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-Thread 5 (Thread 0xe3c97fffee00 (LWP 16288) "IPlugCo:disk$0"):
-#0  0x0000e3c9cb141d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-#1  0x0000e3c9cb1449f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
-#2  0x0000e3c9c16eed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#3  0x0000e3c9c16c8cdc [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#4  0x0000e3c9c16eebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#5  0x0000e3c9cb14582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-#6  0x0000e3c9cb1abb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-Thread 4 (Thread 0xe3c97f7eee00 (LWP 16289) "IPlugCo:disk$1"):
-#0  0x0000e3c9cb141d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-#1  0x0000e3c9cb1449f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
-#2  0x0000e3c9c16eed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#3  0x0000e3c9c16c8cdc [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#4  0x0000e3c9c16eebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#5  0x0000e3c9cb14582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-#6  0x0000e3c9cb1abb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-Thread 3 (Thread 0xe3c97efdee00 (LWP 16290) "IPlugCo:disk$2"):
-#0  0x0000e3c9cb141d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-#1  0x0000e3c9cb1449f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
-#2  0x0000e3c9c16eed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#3  0x0000e3c9c16c8cdc [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#4  0x0000e3c9c16eebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#5  0x0000e3c9cb14582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-#6  0x0000e3c9cb1abb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-Thread 2 (Thread 0xe3c97e7cee00 (LWP 16291) "IPlugCo:disk$3"):
-#0  0x0000e3c9cb141d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-#1  0x0000e3c9cb1449f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
-#2  0x0000e3c9c16eed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#3  0x0000e3c9c16c8cdc [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#4  0x0000e3c9c16eebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
-#5  0x0000e3c9cb14582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-#6  0x0000e3c9cb1abb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
-Thread 1 (Thread 0xe3c9cbe53020 (LWP 16274) "IPlugControls"):
-#0  0x0000e3c9cb1a0bdc in poll () at /lib/aarch64-linux-gnu/libc.so.6
-#1  0x0000e3c9cbbb1b7c in ??? () at /lib/aarch64-linux-gnu/libglib-2.0.so.0
-#2  0x0000e3c9cbb4ebc8 [PAC] in g_main_context_iteration () at /lib/aarch64-linux-gnu/libglib-2.0.so.0
-#3  0x0000c0407864a7dc [PAC] in main ()
+Thread 15 (Thread 0xe0017399ee00 (LWP 25977) "gmain"):
+#0  0x0000e00175400bdc in poll () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000e00175e11b7c in ??? () at /lib/aarch64-linux-gnu/libglib-2.0.so.0
+#2  0x0000e00175daebc8 [PAC] in g_main_context_iteration () at /lib/aarch64-linux-gnu/libglib-2.0.so.0
+#3  0x0000e00175daec24 [PAC] in ??? () at /lib/aarch64-linux-gnu/libglib-2.0.so.0
+#4  0x0000e00175ddf618 [PAC] in ??? () at /lib/aarch64-linux-gnu/libglib-2.0.so.0
+#5  0x0000e001753a582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000e0017540bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 14 (Thread 0xe0016153ee00 (LWP 25978) "llvmpipe-0"):
+#0  0x0000e001753a1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000e001753a49f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000e0017080ed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#3  0x0000e00170ab012c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#4  0x0000e0017080ebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#5  0x0000e001753a582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000e0017540bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 13 (Thread 0xe00160d2ee00 (LWP 25979) "llvmpipe-1"):
+#0  0x0000e001753a1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000e001753a49f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000e0017080ed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#3  0x0000e00170ab012c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#4  0x0000e0017080ebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#5  0x0000e001753a582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000e0017540bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 12 (Thread 0xe0015bffee00 (LWP 25980) "llvmpipe-2"):
+#0  0x0000e001753a1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000e001753a49f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000e0017080ed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#3  0x0000e00170ab012c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#4  0x0000e0017080ebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#5  0x0000e001753a582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000e0017540bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 11 (Thread 0xe0015b7eee00 (LWP 25981) "llvmpipe-3"):
+#0  0x0000e001753a1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000e001753a49f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000e0017080ed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#3  0x0000e00170ab012c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#4  0x0000e0017080ebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#5  0x0000e001753a582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000e0017540bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 10 (Thread 0xe0015afdee00 (LWP 25982) "llvmpipe-4"):
+#0  0x0000e001753a1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000e001753a49f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000e0017080ed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#3  0x0000e00170ab012c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#4  0x0000e0017080ebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#5  0x0000e001753a582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000e0017540bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 9 (Thread 0xe0015a7cee00 (LWP 25983) "llvmpipe-5"):
+#0  0x0000e001753a1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000e001753a49f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000e0017080ed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#3  0x0000e00170ab012c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#4  0x0000e0017080ebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#5  0x0000e001753a582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000e0017540bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 8 (Thread 0xe00159fbee00 (LWP 25984) "IPlugControls"):
+#0  0x0000e001753a1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000e001753a49f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000e0017080ed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#3  0x0000e00170aabf9c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#4  0x0000e0017080ebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#5  0x0000e001753a582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000e0017540bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 7 (Thread 0xe001597aee00 (LWP 25985) "IPlugControls"):
+#0  0x0000e001753a1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000e001753a49f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000e0017080ed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#3  0x0000e00170aabf9c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#4  0x0000e0017080ebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#5  0x0000e001753a582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000e0017540bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 6 (Thread 0xe00158f9ee00 (LWP 25986) "IPlugControls"):
+#0  0x0000e001753a1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000e001753a49f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000e0017080ed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#3  0x0000e00170aabf9c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#4  0x0000e0017080ebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#5  0x0000e001753a582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000e0017540bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 5 (Thread 0xe0014bffee00 (LWP 25987) "IPlugControls"):
+#0  0x0000e001753a1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000e001753a49f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000e0017080ed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#3  0x0000e00170aabf9c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#4  0x0000e0017080ebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#5  0x0000e001753a582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000e0017540bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 4 (Thread 0xe0014b7eee00 (LWP 25988) "IPlugControls"):
+#0  0x0000e001753a1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000e001753a49f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000e0017080ed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#3  0x0000e00170aabf9c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#4  0x0000e0017080ebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#5  0x0000e001753a582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000e0017540bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 3 (Thread 0xe0014afdee00 (LWP 25989) "IPlugControls"):
+#0  0x0000e001753a1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000e001753a49f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000e0017080ed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#3  0x0000e00170aabf9c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#4  0x0000e0017080ebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#5  0x0000e001753a582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000e0017540bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 2 (Thread 0xe0014a7cee00 (LWP 25990) "IPlugCo:disk$0"):
+#0  0x0000e001753a1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000e001753a49f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000e0017080ed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#3  0x0000e001707e8cdc [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#4  0x0000e0017080ebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#5  0x0000e001753a582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000e0017540bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 1 (Thread 0xe00176101020 (LWP 25976) "IPlugControls"):
+#0  0x0000e00175400bdc in poll () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000e00175e11b7c in ??? () at /lib/aarch64-linux-gnu/libglib-2.0.so.0
+#2  0x0000e00175daebc8 [PAC] in g_main_context_iteration () at /lib/aarch64-linux-gnu/libglib-2.0.so.0
+#3  0x0000bdff9e54a7dc [PAC] in main ()

@@ -41,8 +41,17 @@ editor's frame latency; it is what the host/compositor shows in the newly expose
 
 ## Fix
 `13192acb5`: the editor window is created with `background_pixmap = None` (`CWBackPixmap`) instead of a black
-background pixel, so the server never paints it; a resized or exposed window keeps showing its last frame (or the
-parent's pixels) until the next frame. One attribute, Linux file only.
+background pixel, so the server never paints it. Until the next frame (at most 1/FPS), a resized window keeps its
+last frame where it had one and the parent's pixels in the grown part; an uncovered part shows whatever the server
+left there (on a non-composited server, the covering window's pixels), as any GL window without a background does.
+Uncover and minimize/restore were not captured.
+
+`a9e87c6c9` (review R1-1): the Skia CPU path copies only the drawn controls' bounds to the window (GL swaps the
+whole frame). With no server fill, window parts outside every control kept the host's pixels for good. After an
+Expose (map, resize, uncover) the CPU path now copies the whole surface once. Proven with a CPU build of IPlugEffect
+whose panel background and corner resizer were removed for the probe (not committed), so its controls leave a strip
+at the bottom: `cpu/noflag-nocorner-open/distinct/025842.png` and `049540.png` (the final state) show REAPER's grey
+in that strip; `cpu/flag-nocorner-open/` never does.
 
 First open is unchanged: `OpenWindow` already clears to black and swaps right after mapping (for Mesa's drawable
 size), so the first visible state is the same black as before (`after/effect-clap-open/sheet.png` vs
@@ -76,11 +85,17 @@ Directories: `before/`, `after/` (Docker), `vm/` (VM: `before-*`, `A-*`…`D-*`,
 Regression checks on the fix (Docker):
 - `after/controls-clap-p3b/`: `run-gui-test.sh` IPlugControls CLAP with `steps/iplugcontrols-p3b.txt`: RESULT PASS
   (steps, reopen ×5, second instance, drawing on the main thread only); `sheet-key.png` looked at.
-- `after/controls-app-p3b/`: the standalone with `steps/iplugcontrols-app-p3b.txt`: every step done, app alive,
-  screenshots looked at.
+- `after/controls-app-p3b/`: the standalone with `steps/iplugcontrols-app-p3b.txt` (re-run on a clean screen after
+  R1-4, final code): every step done, app alive, screenshots looked at.
 - `after/effect-clap-scale1.5/`: `resize-scale-probe.sh` at REAPER UI scale 1.5, corner drag: 10 resize pairs, no
   loop, the container and the editor end at the same size (789×534), drawn correctly.
 - `after/effect-clap-open/` vs `before/effect-clap-open/`: open + close/reopen ×2, every distinct state (`sheet.png`).
+- `after/effect-clap-corner-r2/`: the final code (both commits), IPlugEffect CLAP corner: 0 grabs black.
+- Skia CPU (`build/t043-cpu`, `-DIGRAPHICS_BACKEND=SKIA -DIGRAPHICS_RENDERER=CPU`; Skia libraries cloned from the
+  integration checkout's ignored `Dependencies/Build`): `cpu/orig-*`, `cpu/noflag-*`, `cpu/flag-*` (the probe UI
+  without a panel background: before, `13192acb5` only, with `a9e87c6c9`), `cpu/final-effect-corner-pad/` (stock
+  IPlugEffect, final code: 0 of 23930 grabs black), `cpu/controls-clap-p3b/` (IPlugControls CPU, p3b steps: RESULT
+  PASS). `after/r2-sheet-cpu-p3b-and-app.png`: CPU p3b (start, OS popup, two instances) and the standalone re-run.
 
 ## For the user (laptop re-test)
 New x86_64 archives built from `hvoya-linux` after the merge. In REAPER on GNOME/X11: open Gneiss and Sand (CLAP and
@@ -94,9 +109,14 @@ REAPER's FX window edge, and repeat once on the Wayland session.
 
 ## Log
 - 2026-11-29: claimed; worktree + SDKs; Docker reproduction (IPlugEffect CLAP corner drag: 36 % of grabs fully
-  black); variants A–D measured in Docker and on the VM (VM lock taken and released twice); fix A committed
+  black in that run; the share depends on the grab rate, the reviewer's run of the same binary had 4 %: the robust
+  result is thousands of black grabs per run before, none after); variants A–D measured in Docker and on the VM (VM lock taken and released twice); fix A committed
   13192acb5; Gneiss (`/Volumes/Storage/code/hvoya/Gneiss-linux`, read only, built into this worktree's `build/`)
   before/after in Docker and on the VM; regression checks above. Next: independent review.
+- 2026-11-30: review round 1 approve (below). R1-1 fixed in `a9e87c6c9` (whole surface copied after an Expose on the
+  Skia CPU path; proven with the CPU probe UI, see Fix); R1-2 Fix text reworded; R1-3 noted in the line above;
+  R1-4 standalone re-run on a clean screen. Final code re-checked: GL corner probe, CPU corner probe, CPU p3b PASS,
+  standalone p3b. Merges cleanly with `linux/T-042`. Next: review round 2.
 
 ## Review round 1
 Fresh-context reviewer, 2026-11-30. **Verdict: approve** (no major finding; R1-1 is worth a decision before the
