@@ -429,10 +429,14 @@ EOF
     helper program of its own (iplug2-webview-helper, in the resource folders).
 EOF
     has_format app && cat <<EOF
-  - The standalone application also needs GTK 3, ALSA, PulseAudio and JACK client
-    libraries: libgtk-3-0, libasound2, libpulse0 and libjack-jackd2-0 (or PipeWire's
-    JACK libraries) on Debian/Ubuntu; gtk3, alsa-lib, pulseaudio-libs and
-    pipewire-jack-audio-connection-kit-libs on Fedora. Most desktops have them.
+  - The standalone application also needs GTK 3, ALSA and PulseAudio client libraries:
+    libgtk-3-0, libasound2 and libpulse0 on Debian/Ubuntu; gtk3, alsa-lib and
+    pulseaudio-libs on Fedora. Most desktops have them. JACK works when libjack.so.0 can
+    be loaded; without it, choose ALSA or PulseAudio in the audio preferences. On Fedora,
+    pipewire-jack-audio-connection-kit-libs provides it. On Debian/Ubuntu, install
+    libjack-jackd2-0 and run a JACK server, or use PipeWire's JACK: start the application
+    with pw-jack, or put PipeWire's JACK libraries on the library path as the pipewire-jack
+    package's documentation describes.
 EOF
     printf '\nBuild: %s\n' "$GIT_COMMIT$DIRTY"
   } > "$1"
