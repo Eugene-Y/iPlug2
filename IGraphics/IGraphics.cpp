@@ -43,6 +43,41 @@ using namespace igraphics;
 static StaticStorage<APIBitmap> sBitmapCache;
 static StaticStorage<SVGHolder> sSVGCache;
 
+#if defined VST3_API || defined VST3C_API
+namespace
+{
+/** Routes a host context menu's choice to the control it was built for. A host may close the editor while popup()
+ * runs its own event loop, and releases the targets only when the menu is destroyed, so a target must not be the
+ * control itself: it reaches the control only while the editor and the control still exist. */
+class HostContextMenuTarget final : public Steinberg::FObject, public Steinberg::Vst::IContextMenuTarget
+{
+public:
+  HostContextMenuTarget(std::weak_ptr<IGraphics*> graphics, IControl* pControl)
+  : mGraphics(std::move(graphics))
+  , mControl(pControl)
+  {
+  }
+
+  Steinberg::tresult PLUGIN_API executeMenuItem(Steinberg::int32 tag) override
+  {
+    if (const auto graphics = mGraphics.lock(); graphics && (*graphics)->GetControlIdx(mControl) > kNoValIdx)
+      mControl->OnContextSelection(tag);
+    return Steinberg::kResultOk;
+  }
+
+  OBJ_METHODS(HostContextMenuTarget, FObject)
+  DEFINE_INTERFACES
+    DEF_INTERFACE(IContextMenuTarget)
+  END_DEFINE_INTERFACES(FObject)
+  REFCOUNT_METHODS(FObject)
+
+private:
+  std::weak_ptr<IGraphics*> mGraphics;
+  IControl* mControl;
+};
+} // namespace
+#endif
+
 IGraphics::IGraphics(IGEditorDelegate& dlg, int w, int h, int fps, float scale)
 : mWidth(w)
 , mHeight(h)
@@ -1468,10 +1503,11 @@ void IGraphics::PopupHostContextMenuForParam(IControl* pControl, int paramIdx, f
 
     if (pVST3ContextMenu)
     {
+      Steinberg::IPtr<HostContextMenuTarget> target = Steinberg::owned(new HostContextMenuTarget(mSelfForHostMenus, pControl));
       std::function<void(IPopupMenu* pCurrentMenu)> populateFunc;
       Steinberg::int32 tag = 0;
       
-      populateFunc = [&populateFunc, &tag, pVST3ContextMenu, pControl](IPopupMenu* pCurrentMenu) {
+      populateFunc = [&populateFunc, &tag, pVST3ContextMenu, pTarget = target.get()](IPopupMenu* pCurrentMenu) {
         Steinberg::Vst::IContextMenu::Item item = {0};
 
         for (int i = 0; i < pCurrentMenu->NItems(); i++)
@@ -1487,11 +1523,11 @@ void IGraphics::PopupHostContextMenuForParam(IControl* pControl, int paramIdx, f
           else if (auto pSubMenu = pCurrentMenu->GetItem(i)->GetSubmenu())
           {
             item.flags = Steinberg::Vst::IContextMenu::Item::kIsGroupStart;
-            pVST3ContextMenu->addItem(item, pControl);
+            pVST3ContextMenu->addItem(item, pTarget);
             populateFunc(pSubMenu);
             item.tag = tag++;
             item.flags = Steinberg::Vst::IContextMenu::Item::kIsGroupEnd;
-            pVST3ContextMenu->addItem(item, pControl);
+            pVST3ContextMenu->addItem(item, pTarget);
             continue;
           }
           else
@@ -1503,7 +1539,7 @@ void IGraphics::PopupHostContextMenuForParam(IControl* pControl, int paramIdx, f
               item.flags |= Steinberg::Vst::IContextMenu::Item::kIsChecked;
           }
           
-          pVST3ContextMenu->addItem(item, pControl);
+          pVST3ContextMenu->addItem(item, pTarget);
         }
       };
       

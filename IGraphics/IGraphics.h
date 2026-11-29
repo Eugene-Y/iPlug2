@@ -1853,6 +1853,12 @@ private:
   std::unique_ptr<IControl> mLiveEdit;
   
   IPopupMenu mPromptPopupMenu;
+
+#if defined VST3_API || defined VST3C_API
+  /** A host's context menu keeps its item targets until the menu is destroyed, which can be after this editor is:
+   * the targets check this to know whether the editor still exists. */
+  std::shared_ptr<IGraphics*> mSelfForHostMenus = std::make_shared<IGraphics*>(this);
+#endif
   
   IRECT mPerfDisplayBounds;
   
