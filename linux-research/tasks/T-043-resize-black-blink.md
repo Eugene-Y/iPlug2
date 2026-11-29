@@ -97,3 +97,66 @@ REAPER's FX window edge, and repeat once on the Wayland session.
   black); variants A–D measured in Docker and on the VM (VM lock taken and released twice); fix A committed
   13192acb5; Gneiss (`/Volumes/Storage/code/hvoya/Gneiss-linux`, read only, built into this worktree's `build/`)
   before/after in Docker and on the VM; regression checks above. Next: independent review.
+
+## Review round 1
+Fresh-context reviewer, 2026-11-30. **Verdict: approve** (no major finding; R1-1 is worth a decision before the
+merge, R1-2…R1-4 are wording/notes).
+
+What was checked:
+- **Diff** (`13192acb5`): one attribute in `IGraphicsLinux::OpenWindow`, Linux-only file, no mac/win/shared code,
+  no product names; the comment is a WHY and accurate. `CWBackPixmap` + `None` is the server default, so it cannot
+  BadMatch with a GL visual whose depth differs from the parent's (only `ParentRelative` needs the parent's depth);
+  the border-pixel line stays needed. No `XClearWindow`/`XClearArea` in the file depends on a background. The tooltip
+  keeps its own background pixel (correct: it is drawn only on Expose). Builds clean from the branch
+  (`build/t043r-after`, `dock.sh … IPlugEffect-clap`: PASS, no warning in `IGraphicsLinux.cpp`).
+- **Root cause.** Sound for X11: with `ForgetGravity` a resize discards the contents and generates Expose, and a
+  window with a background pixel is filled with it by the server at once; the client's next frame comes only at the
+  next display-timer tick, so every motion event of a drag showed a full black frame. With `None` the server paints
+  nothing: old pixels (our last frame, the parent's in the grown strip) stay until the next frame. Variant B
+  (NorthWest gravity) leaving a black strip and D (drawing earlier) not removing the residual strip are consistent
+  with this.
+- **Evidence.** `table.sh` over `before/ after/ vm/ exp/` reproduces every number in both tables. Looked at:
+  `before/effect-clap-corner/darkest.png` (solid black), `after/gneiss-clap-corner/darkest.png` (a normal frame),
+  `after/effect-clap-corner-pad/darkest.png` (editor grown mid-drag, drawn correctly: the drag really resizes),
+  `vm/gneiss-before-vst3-corner/darkest.png` (black) vs `vm/gneiss-after-vst3-corner/darkest.png` (editor mid-resize,
+  drawn), `vm/A-corner-pad` and `exp/B-nw-corner-pad` (the thin dark strips described), `{before,after}/effect-clap-open/
+  sheet.png` (first open black in both; reopen grey container instead of black, then the UI; no garbage),
+  `after/controls-clap-p3b/sheet-key.png`, `after/controls-app-p3b/a00-start.png`. The probe grabs the right area
+  (editor at its opening size from its top-left, inside the editor at every point of an out-and-back drag; pad
+  variants for the grown strip); `blackframes.c` counts what it says.
+- **Re-run (Docker, container `t043r`, outputs in `evidence/t043/review/`, not committed):**
+
+  | run | grabs >90 % black |
+  |---|---|
+  | IPlugEffect CLAP corner, before-bin | 2882 / 69079 |
+  | IPlugEffect CLAP corner, my rebuild of the branch | 0 / 67739 |
+  | same, `GRAB_PAD=240x170` | 0 / 33935 (max 0.5 %) |
+  | Gneiss VST3 corner, after | 0 / 15922 |
+  | IPlugResponsiveUI CLAP host resize, before / after | 2662 / 13029 → 0 / 14336 |
+
+  IPlugControls CLAP `run-gui-test.sh … iplugcontrols-p3b.txt`: **RESULT PASS**; `review/controls-clap-p3b/sheet-key.png`
+  (knob drag, text entry, OS popup, end, reopen, two instances) looked at, all drawn correctly.
+- `git merge-tree --write-tree linux/T-042 linux/T-043` and `hvoya-linux linux/T-043`: both clean.
+- VM not used (Docker reproduces the before/after contrast; the worker's VM images were checked).
+
+Findings:
+- **R1-1 (minor) — the Skia CPU build loses its fill of areas no control draws.** `DrawDirtyControls` puts only
+  `rects.Bounds()` with `XPutImage` (`IGraphicsLinux.cpp:998`), not the whole window as a GL swap does. Window pixels
+  outside the union of all controls were painted black by the server (on map, on every resize, on every Expose);
+  with no background they are now never painted: they show the parent's pixels, and on a non-composited server
+  after an uncover the stale pixels of whatever covered them, for good. Only a UI without a full-window background
+  control, built with `IGRAPHICS_CPU`, is affected, and T-043 has no CPU-build evidence. Options: on the CPU path put
+  the whole frame when everything is dirty (map/resize/Expose); or keep this as a known limit in the task file. The
+  CPU path's first open also has no clear like the GL one, so before its first frame it shows the parent instead of
+  black (harmless).
+- **R1-2 (nit) — Fix text overstates "an exposed window keeps showing its last frame".** On a non-composited server an
+  uncovered area shows the covering window's stale pixels (not our frame) until the next tick (≤ 1/FPS); "no garbage
+  in any captured state" covers resize/open/reopen only, no uncover or minimize/restore was captured. That one-frame
+  stale area is the usual behaviour of GL windows without a background; reword, no code change.
+- **R1-3 (nit) — grab counts depend on the grab rate.** The same before binary gave 4104 / 11541 (36 %) in the
+  worker's run and 2882 / 69079 (4 %) in mine; the Log's "36 % of grabs" is a per-run figure. The robust result is
+  "thousands vs 0" per run. The VM grabs ~60–70/s (≈ the frame rate), so its counts are a coarse sample — still
+  58–148 vs 0.
+- **R1-4 (nit) — `after/controls-app-p3b/` screens** show REAPER windows from an earlier run still on the Xvfb
+  screen behind the standalone; the app itself is drawn correctly, but a clean screen makes the evidence easier to
+  read next time.
