@@ -43,7 +43,7 @@ For each one: did it work? If not, what did you see? A screenshot or a short scr
 4. **Type a value** (Sand): click a value under a knob, type a number, press Enter (or Escape to cancel).
    *Expected:* the new value is set. On Linux you can type plain numbers (digits, a decimal point, a minus sign);
    units such as "kHz" cannot be typed, and input methods for non-Latin scripts are not supported.
-5. **Tooltips.** Hover a control (tooltips can be switched on and off in the plug-in). *Expected:* a short help
+5. **Tooltips.** Hover a control (in Gneiss, the "?" button switches tooltips on and off; Sand always shows them). *Expected:* a short help
    text appears near the pointer.
 6. **Presets** (Gneiss). Step through the presets; save one to a file and load it again. *Expected:* the sound and
    the controls change together; the file window opens and the saved preset comes back. (Sand has no presets of
