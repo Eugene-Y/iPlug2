@@ -1853,6 +1853,11 @@ private:
   std::unique_ptr<IControl> mLiveEdit;
   
   IPopupMenu mPromptPopupMenu;
+
+#if defined VST3_API || defined VST3C_API
+  /** Expires with this editor; host context menu item targets hold it weakly. */
+  std::shared_ptr<IGraphics*> mSelfForHostMenus = std::make_shared<IGraphics*>(this);
+#endif
   
   IRECT mPerfDisplayBounds;
   

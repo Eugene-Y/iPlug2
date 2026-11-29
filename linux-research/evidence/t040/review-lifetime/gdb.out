@@ -1,0 +1,74 @@
+[New LWP 352]
+[New LWP 351]
+[New LWP 350]
+[New LWP 349]
+[New LWP 348]
+[New LWP 347]
+[New LWP 346]
+[New LWP 345]
+[New LWP 344]
+[New LWP 343]
+[New LWP 342]
+[New LWP 341]
+[New LWP 340]
+[New LWP 114]
+[New LWP 113]
+[New LWP 112]
+[New LWP 111]
+[New LWP 110]
+[New LWP 109]
+[New LWP 108]
+[New LWP 107]
+[New LWP 106]
+[New LWP 105]
+[New LWP 104]
+[New LWP 103]
+[New LWP 102]
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/aarch64-linux-gnu/libthread_db.so.1".
+0x0000f0a73697bd90 in clock_nanosleep () from /lib/aarch64-linux-gnu/libc.so.6
+Breakpoint 1 at 0xf0a7107c50b0: iplug::igraphics::IGraphics::~IGraphics. (2 locations)
+Breakpoint 2 at 0xf0a710791610: HostContextMenuTarget::~HostContextMenuTarget. (2 locations)
+[Thread 0xf0a705184100 (LWP 351) exited]
+[Thread 0xf0a7010a2100 (LWP 352) exited]
+[Thread 0xf0a7064b1100 (LWP 350) exited]
+[Thread 0xf0a7082fb100 (LWP 349) exited]
+[Thread 0xf0a708b0b100 (LWP 348) exited]
+[Thread 0xf0a70931b100 (LWP 347) exited]
+[Thread 0xf0a70d476100 (LWP 346) exited]
+[Thread 0xf0a70e78f100 (LWP 345) exited]
+[Thread 0xf0a70ef9f100 (LWP 344) exited]
+[Thread 0xf0a70cc66100 (LWP 343) exited]
+[Thread 0xf0a70c456100 (LWP 342) exited]
+[Thread 0xf0a70bc46100 (LWP 341) exited]
+[Thread 0xf0a700856100 (LWP 340) exited]
+
+=== ~IGraphics
+#0  iplug::igraphics::IGraphics::~IGraphics (this=this@entry=0x51a000184280, __in_chrg=<optimized out>) at /Volumes/Storage/code/IPlug2-T-040/IGraphics/IGraphics.cpp:96
+#1  0x0000f0a710872754 in iplug::igraphics::IGraphicsNanoVG::~IGraphicsNanoVG (this=this@entry=0x51a000184280, __in_chrg=<optimized out>) at /Volumes/Storage/code/IPlug2-T-040/IGraphics/Drawing/IGraphicsNanoVG.cpp:254
+#2  0x0000f0a71088ed08 in iplug::igraphics::IGraphicsLinux::~IGraphicsLinux (this=0x51a000184280, __in_chrg=<optimized out>) at /Volumes/Storage/code/IPlug2-T-040/IGraphics/Platforms/IGraphicsLinux.cpp:539
+#3  iplug::igraphics::IGraphicsLinux::~IGraphicsLinux (this=0x51a000184280, __in_chrg=<optimized out>) at /Volumes/Storage/code/IPlug2-T-040/IGraphics/Platforms/IGraphicsLinux.cpp:539
+#4  0x0000f0a7107f4c5c in std::default_delete<iplug::igraphics::IGraphics>::operator() (__ptr=<optimized out>, this=<optimized out>) at /usr/include/c++/13/bits/unique_ptr.h:93
+#5  std::__uniq_ptr_impl<iplug::igraphics::IGraphics, std::default_delete<iplug::igraphics::IGraphics> >::reset (__p=0x0, this=0xf0a70f1ac878) at /usr/include/c++/13/bits/unique_ptr.h:211
+#6  std::unique_ptr<iplug::igraphics::IGraphics, std::default_delete<iplug::igraphics::IGraphics> >::reset (__p=0x0, this=0xf0a70f1ac878) at /usr/include/c++/13/bits/unique_ptr.h:509
+#7  std::unique_ptr<iplug::igraphics::IGraphics, std::default_delete<iplug::igraphics::IGraphics> >::operator=(decltype(nullptr)) (this=0xf0a70f1ac878) at /usr/include/c++/13/bits/unique_ptr.h:442
+#8  iplug::igraphics::IGEditorDelegate::CloseWindow (this=0xf0a70f1ac800) at /Volumes/Storage/code/IPlug2-T-040/IGraphics/IGraphicsEditorDelegate.cpp:76
+#9  iplug::igraphics::IGEditorDelegate::CloseWindow (this=0xf0a70f1ac800) at /Volumes/Storage/code/IPlug2-T-040/IGraphics/IGraphicsEditorDelegate.cpp:60
+#10 0x0000f0a71064e3e8 in non-virtual thunk to IPlugVST3View<iplug::IPlugVST3>::removed() () at /Volumes/Storage/code/IPlug2-T-040/IPlug/VST3/IPlugVST3_View.h:153
+#11 0x0000000000a06ff0 in ??? ()
+#12 0x00000000009eadd4 in ??? ()
+#13 0x00000000007e3028 in ??? ()
+
+=== ~HostContextMenuTarget
+#0  (anonymous namespace)::HostContextMenuTarget::~HostContextMenuTarget (this=0x504000142fd0, __in_chrg=<optimized out>) at /Volumes/Storage/code/IPlug2-T-040/IGraphics/IGraphics.cpp:52
+#1  0x0000f0a710653b28 in Steinberg::FObject::release (this=0x504000142fd0) at /Volumes/Storage/code/IPlug2-T-040/Dependencies/IPlug/VST3_SDK/base/source/fobject.cpp:127
+#2  Steinberg::FObject::release (this=0x504000142fd0) at /Volumes/Storage/code/IPlug2-T-040/Dependencies/IPlug/VST3_SDK/base/source/fobject.cpp:114
+#3  0x0000f0a7107c4340 in (anonymous namespace)::HostContextMenuTarget::release (this=<optimized out>) at /Volumes/Storage/code/IPlug2-T-040/IGraphics/IGraphics.cpp:72
+#4  Steinberg::IPtr<(anonymous namespace)::HostContextMenuTarget>::~IPtr (this=0xffffdd520560, __in_chrg=<optimized out>) at /Volumes/Storage/code/IPlug2-T-040/Dependencies/IPlug/VST3_SDK/pluginterfaces/base/smartpointer.h:152
+#5  iplug::igraphics::IGraphics::PopupHostContextMenuForParam (this=this@entry=0x51a000184280, pControl=pControl@entry=0x51b0001f7980, paramIdx=paramIdx@entry=1, x=<optimized out>, x@entry=280, y=<optimized out>, y@entry=150) at /Volumes/Storage/code/IPlug2-T-040/IGraphics/IGraphics.cpp:1557
+#6  0x0000f0a7107d7584 in iplug::igraphics::IGraphics::OnMouseDown (this=this@entry=0x51a000184280, points=std::vector of length 1, capacity 1 = {...}) at /Volumes/Storage/code/IPlug2-T-040/IGraphics/IGraphics.cpp:1117
+#7  0x0000f0a710894e04 in iplug::igraphics::IGraphicsLinux::HandleButton (this=this@entry=0x51a000184280, event=...) at /Volumes/Storage/code/IPlug2-T-040/IGraphics/Platforms/IGraphicsLinux.cpp:1183
+
+Thread 1 "reaper" received signal SIGINT, Interrupt.
+0x0000f0a73697bd90 in clock_nanosleep () from /lib/aarch64-linux-gnu/libc.so.6
+[Inferior 1 (process 66) detached]
