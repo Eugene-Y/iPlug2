@@ -60,7 +60,7 @@ public:
 
   Steinberg::tresult PLUGIN_API executeMenuItem(Steinberg::int32 tag) override
   {
-    if (const auto graphics = mGraphics.lock(); graphics && (*graphics)->GetControlIdx(mControl) > kNoValIdx)
+    if (const auto graphics = mGraphics.lock(); graphics && (*graphics)->GetControlIdx(mControl) >= 0)
       mControl->OnContextSelection(tag);
     return Steinberg::kResultOk;
   }

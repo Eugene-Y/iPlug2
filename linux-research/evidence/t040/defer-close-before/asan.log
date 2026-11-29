@@ -1,0 +1,23 @@
+=================================================================
+==987==ERROR: AddressSanitizer: SEGV on unknown address 0x0000000327cd (pc 0x000000a17b48 bp 0xffffc95e0330 sp 0xffffc95e0330 T0)
+==987==The signal is caused by a READ memory access.
+    #0 0xa17b48  (/opt/REAPER/reaper+0xa17b48) (BuildId: cda0960d6284d612333a69649b5a1d1465d09f31)
+    #1 0xa18a34  (/opt/REAPER/reaper+0xa18a34) (BuildId: cda0960d6284d612333a69649b5a1d1465d09f31)
+    #2 0xff22a8613ad8 in iplug::igraphics::IGraphics::PopupHostContextMenuForParam(iplug::igraphics::IControl*, int, float, float) /Volumes/Storage/code/IPlug2-T-040/linux-research/build/t040r-iplug-before/IGraphics/IGraphics.cpp:1520
+    #3 0xff22a8626c40 in iplug::igraphics::IGraphics::OnMouseDown(std::vector<iplug::igraphics::IMouseInfo, std::allocator<iplug::igraphics::IMouseInfo> > const&) /Volumes/Storage/code/IPlug2-T-040/linux-research/build/t040r-iplug-before/IGraphics/IGraphics.cpp:1082
+    #4 0xff22a86e5120 in iplug::igraphics::IGraphicsLinux::HandleButton(_XEvent const&) /Volumes/Storage/code/IPlug2-T-040/linux-research/build/t040r-iplug-before/IGraphics/Platforms/IGraphicsLinux.cpp:1183
+    #5 0xff22a86ea32c in iplug::igraphics::IGraphicsLinux::HandleXEvent(_XEvent const&) /Volumes/Storage/code/IPlug2-T-040/linux-research/build/t040r-iplug-before/IGraphics/Platforms/IGraphicsLinux.cpp:1096
+    #6 0xff22a86eac88 in iplug::igraphics::IGraphicsLinux::ProcessXEvents() /Volumes/Storage/code/IPlug2-T-040/linux-research/build/t040r-iplug-before/IGraphics/Platforms/IGraphicsLinux.cpp:955
+    #7 0xff22a8539318 in std::function<void (int, int)>::operator()(int, int) const /usr/include/c++/13/bits/std_function.h:591
+    #8 0xff22a8539318 in iplug::HostLoop::Dispatch(bool, unsigned long, int) /Volumes/Storage/code/IPlug2-T-040/linux-research/build/t040r-iplug-before/IPlug/Linux/IPlugLinuxHostLoop.cpp:235
+    #9 0xff22a84913a0 in non-virtual thunk to iplug::VST3RunLoopHandler::onFDIsSet(int) (/tmp/rhome/.vst3/Sand.vst3/Contents/aarch64-linux/Sand.so+0x1913a0) (BuildId: d6cbd67ae767606dd91ae15cc68413399c267fe1)
+    #10 0xa17fa4  (/opt/REAPER/reaper+0xa17fa4) (BuildId: cda0960d6284d612333a69649b5a1d1465d09f31)
+    #11 0xff22c055ed98  (/opt/REAPER/libSwell.so+0x2ed98) (BuildId: 1c27383425cde4b39afefbe74baa782fe38efe04)
+    #12 0x40b688  (/opt/REAPER/reaper+0x40b688) (BuildId: cda0960d6284d612333a69649b5a1d1465d09f31)
+    #13 0xff22c0c784c0  (/lib/aarch64-linux-gnu/libc.so.6+0x284c0) (BuildId: 27027b96e5b8c475fc327aa445bea1c71d37b4e2)
+    #14 0xff22c0c78594 in __libc_start_main (/lib/aarch64-linux-gnu/libc.so.6+0x28594) (BuildId: 27027b96e5b8c475fc327aa445bea1c71d37b4e2)
+    #15 0x418ee4  (/opt/REAPER/reaper+0x418ee4) (BuildId: cda0960d6284d612333a69649b5a1d1465d09f31)
+
+AddressSanitizer can not provide additional info.
+SUMMARY: AddressSanitizer: SEGV (/opt/REAPER/reaper+0xa17b48) (BuildId: cda0960d6284d612333a69649b5a1d1465d09f31) 
+==987==ABORTING

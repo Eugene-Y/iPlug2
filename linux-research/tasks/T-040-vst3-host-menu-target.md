@@ -28,20 +28,92 @@ exists and the control is still attached (`GetControlIdx`). Nothing after `popup
 `IControl` keeps its `IContextMenuTarget` base (public API; now unused by iPlug itself).
 
 ## Evidence
-- `evidence/t040/before-vst3/`: IPlugControls VST3 (Debug, before the fix) in Docker REAPER 7.82 + openbox: a
-  WM_DELETE_WINDOW to the FX window while the menu is open (`scripts/probe/t040/ctx-close.sh`, `wm-delete.c`) closes
-  the menu first; REAPER closes the FX window only after `popup()` returned → the crash path is not reached under
-  openbox. The laptop's GNOME/Mutter reached it; needs the VM (GNOME) or the laptop to reproduce.
-- `evidence/t040/sand-items/` (Sand VST3 from `Sand-linux` 95be3b0, ASan build, against this branch, Docker REAPER):
-  e02 menu with REAPER's and Sand's items; e03/e04 MIDI CC → Learn chosen → the next menu reads "Learning" (the new
-  target delivers `executeMenuItem`); e05 "Show track envelope" checked and the lane shown (REAPER's items work);
-  close request while the menu is open, reopen, delete the FX: REAPER alive, no ASan report.
+- **The crash, before and after** (`evidence/t040/defer-close-{before,after}/`, probe
+  `scripts/probe/t040/defer-close.sh`, found by the round-1 reviewer): REAPER runs `reaper.defer` callbacks inside the
+  parameter menu's modal loop, so a deferred `TrackFX_Show(t,0,2)` armed just before the right-click closes the FX
+  window — and destroys the editor — while `popup()` runs (d01 menu open, d02 window gone, status bar "Close FX
+  config"). Sand VST3 (Sand-linux 95be3b0, ASan) in Docker REAPER 7.82:
+  - before (built against `hvoya-linux`'s IGraphics, `build/t040r-sand-before-asan`): REAPER DEAD, ASan SEGV with the
+    real-hardware stack — `PopupHostContextMenuForParam` → REAPER's menu destructor (`asan.log`);
+  - after (this branch, `build/t040-sand-asan`): REAPER alive, FX still there, the editor reopens (d04), no ASan
+    report.
+  - Lifetime order on the fixed build (`evidence/t040/review-lifetime/gdb.out`, reviewer's gdb run): `~IGraphics` from
+    `IPlugVST3View::removed` first, then `~HostContextMenuTarget` from our `IPtr` at the end of
+    `PopupHostContextMenuForParam`: the editor died inside `popup()`, and the target was the last thing freed.
+- **Menus still work** (`evidence/t040/sand-items/`, same ASan build of this branch): e02 menu with REAPER's and Sand's
+  items; e03/e04 MIDI CC → Learn chosen → the next menu reads "Learning" (`executeMenuItem` arrives through the new
+  target); e05 "Show track envelope" checked and its lane shown (REAPER's items); then a WM_DELETE_WINDOW to the FX
+  window with the menu open, reopen, delete the FX: REAPER alive, no ASan report.
+- `evidence/t040/before-vst3/` (IPlugControls, before the fix): shows only that under openbox a WM_DELETE_WINDOW closes
+  REAPER's menu before the FX window. It could not show the bug anyway: IPlugControls' controls add no menu items of
+  their own, so no control is ever an item target.
 - macOS: IPlugEffect macOS-VST3 and macOS-CLAP Debug build (`CODE_SIGNING_ALLOWED=NO`, all paths in the scratchpad),
   exit 0, no warnings from IGraphics.{h,cpp}; `.rc_mac` files unchanged.
 
 ## Open
-- Reproduce before/after on GNOME (VM or the laptop): Alt+F4 while the menu is open.
-- Same code path on mac/win (CROSS_PLATFORM_FINDINGS): not tried in a mac/win host.
+- Optional: Alt+F4 with the menu open on GNOME (the laptop's original trigger) once new x86_64 archives are on it.
+- Address reuse (review R2): `GetControlIdx` proves that a control lives at that address, not that it is the same
+  one; a control removed and another allocated at the same address while the menu is open would get the choice. Far
+  narrower than the use-after-free fixed here; accepted.
+- mac/win hosts not tried (same code path): CROSS_PLATFORM_FINDINGS T40-1.
 
 ## Log
-- 2026-11-29: lock taken, worktree created; probe + fix + Docker/mac checks (this file).
+- 2026-11-29: lock taken, worktree created; probe + fix + Docker/mac checks; commit 954b241e4.
+- 2026-11-29: review round 1 (below): approve; R1 evidence rewritten with the deferred-close probe (before: crash,
+  after: clean), R2 under Open, R3 `>= 0`, R4 member comment shortened, R5 → CROSS_PLATFORM_FINDINGS T40-1.
+
+## Review round 1
+Independent reviewer, fresh context, commit 954b241. **Verdict: approve.** No major finding; R1 is an evidence/doc
+update the author should still make before hand-over.
+
+What was checked:
+- **Linux build** re-run: `build/t040-review`, IPlugControls-vst3 and -clap Debug: `RESULT … PASS` for both; the only
+  warnings are the VST3 SDK's own `-Wformat` in fstring.cpp/ustring.cpp, none from IGraphics.
+- **Crash path reproduced in Docker, before and after.** REAPER runs `reaper.defer` callbacks inside the parameter
+  menu's modal loop, so a deferred `TrackFX_Show(t,0,2)` destroys the editor *inside* `popup()` under openbox too.
+  The reviewer built Sand (Sand-linux 95be3b0) with ASan against a copy of this tree whose `IGraphics.{h,cpp}` are
+  `hvoya-linux`'s (`build/t040r-iplug-before`, `build/t040r-sand-before-asan`) and ran the identical steps:
+  - before: ASan SEGV, REAPER dead, the real-hardware stack exactly (`onFDIsSet` → `ProcessXEvents` → `HandleButton`
+    → `OnMouseDown` → `PopupHostContextMenuForParam` at the `pVST3ContextMenu->release()` after `popup()` → REAPER)
+    — `build/t040-review-shots/before/asan.log`, `b01-menu-armed.png`;
+  - after (`build/t040-sand-asan`): REAPER alive, no ASan report, FX count still 1, the editor reopens
+    (`build/t040-review-shots/after/a01…a03`), FX delete afterwards fine. gdb on this run: `~IGraphics` (from
+    `IPlugVST3View::removed`) fires first, then `~HostContextMenuTarget` from the `IPtr` destructor inside
+    `PopupHostContextMenuForParam` whose `this` is the already destroyed IGraphics — i.e. the editor died inside
+    `popup()`, REAPER had already released its references, and the target was the last thing freed, safely.
+- **Ref counting**: `new` → 1, `owned()` adopts, the host's `addItem`/menu destruction add and drop their own
+  references, the `IPtr` drops ours at scope end. Same contract as the SDK's own example in `ivstcontextmenu.h`
+  (which even releases before `popup()`), so it holds for any host that follows the SDK. A host that calls
+  `executeMenuItem` after `popup()` returns (asynchronous menus) is now safe too: the target lives, the weak check
+  decides.
+- **Nothing touches `this` after `popup()`**: only the host menu's `release()`, the target `IPtr`, the
+  `std::function` destructor; `OnMouseDown` returns straight after; `IGraphicsLinux::HandleButton` does nothing after
+  `OnMouseDown`, `ProcessXEvents` checks its own `open` token; the mac view's `mouseDown:` also does nothing after.
+- **ODR/layout**: the member is under the same guard as IControl's `IContextMenuTarget`/`FObject` bases, which already
+  make the layout depend on the API define; IGraphics sources are compiled per format target (CMake INTERFACE
+  sources, Xcode per-target defines), so every TU in a binary agrees.
+- **mac/win**: same behaviour while the editor and control exist (`executeMenuItem` → `OnContextSelection(tag)`, as
+  IControl's own override did). Container children are attached to `mControls` (`IContainerBase::AddChildControl`),
+  so the `GetControlIdx` check does not drop their items. macOS compile not re-run (the task's result is plausible
+  for a change that compiles cleanly with GCC; no Apple-only code touched).
+- **Evidence screenshots** opened: `before-vst3/m01–m03` and `sand-items/e01–e06` show what the Evidence section says.
+
+Findings:
+- **R1 (minor) — evidence and Open are out of date.** The task says the crash path is not reachable under openbox and
+  needs GNOME; the deferred-close probe above reaches it deterministically in Docker. Also, `before-vst3` could not
+  have shown the bug regardless of the WM: IPlugControls' controls add no items of their own (m01 lists only
+  REAPER's), so no IControl was ever passed as a target. Please add the deferred-close probe as a script under
+  `scripts/probe/t040/`, move the before/after artifacts into `evidence/t040/`, say what `before-vst3` does and does
+  not show, and shrink Open to "Alt+F4 on GNOME, optional".
+- **R2 (nit) — address reuse.** `GetControlIdx(mControl)` proves an IControl lives at that address, not that it is
+  the same one: a control removed and another allocated at the same address while the menu is open (a layout
+  rebuild from a timer) would receive the selection. Much narrower than the use-after-free fixed here; acceptable,
+  but worth one line under Open.
+- **R3 (nit)** — `> kNoValIdx` compares a *control* index against the *value*-index sentinel; `>= 0` (or `!= -1`,
+  what `GetControlIdx` returns) reads truer.
+- **R4 (nit) — said twice.** The class comment in IGraphics.cpp and the member comment in IGraphics.h both explain
+  that host menus keep targets past the editor. Keep the reason once (the class); the member comment can say only
+  what it is for, e.g. "Expires with this editor; host menu item targets hold it weakly."
+- **R5 (nit, no change requested)** — IControl still derives from `IContextMenuTarget`/`FObject`; nothing in iPlug2
+  passes a control as a target any more. Kept for API compatibility, which is right, but plug-in code that passes an
+  IControl to a host menu itself would still have the old hazard: one line in CROSS_PLATFORM_FINDINGS.
