@@ -16,6 +16,7 @@ REAPER_WRAPPER="$WRAP" "$HERE/reaper-up.sh" "$PLUG" > "$OUT/reaper-up.txt" 2>&1;
 "$HERE/rpr.sh" "reaper.InsertTrackAtIndex(0,true); local t=reaper.GetTrack(0,0); reaper.TrackFX_AddByName(t,\"$FX\",false,-1); reaper.TrackFX_Show(t,0,3)" >/dev/null
 sleep 3
 w=$(for x in $(xdotool search --onlyvisible --name "$NAME.*Track 1"); do xprop -id "$x" WM_CLASS | grep -q '"REAPER"' && echo "$x"; done | tail -1)
+[ -n "$w" ] || { log "no FX window: the plug-in did not load (an ASan build needs ASAN=1)"; pkill -x reaper; exit 1; }
 read -r OX OY < <(xwininfo -id "$w" -tree | awk '/^ +0x[0-9a-f]+ /{ split($(NF-1),g,"[x+]"); split($NF,a,"+"); if (g[1]*g[2] > best) { best=g[1]*g[2]; r=a[2]" "a[3] } } END { print r }')
 log "armed: $("$HERE/rpr.sh" 'local t0 = reaper.time_precise()
 local function closeLater()

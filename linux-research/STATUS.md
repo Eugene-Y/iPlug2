@@ -19,7 +19,8 @@ Update it at every merge or user decision.
 | Sand `linux-experiment` | `/Volumes/Storage/code/hvoya/Sand-linux` (on `origin` since 2026-10-18) | f745d91 (aa3e46d new makedist-linux → `hvoya/distr/Sand`; merge of master d2294da); earlier: T-012: 4dcd5cd CMake, 2456460 `std::isfinite`, 60c5b96 presets + workspace, e259e96 C++23, cec9c1d `.clangd` → `compile_flags.txt` (user's D1). Needs GCC 13 on 22.04 (`iplug2-linux:22.04-gcc13`); master merged up to 0b71747 (87ccdbf, 2026-10-18) |
 
 ## In flight
-- **Every task up to T-038 is merged** except those below; the last merges were T-013 and T-009 (2026-10-25), T-017 and T-030 (2026-10-26). History: merge log in `tasks/README.md`.
+- **Every task up to T-041 is merged** except those below; the last merges were T-040 (aa0e476d0, VST3 host menu crash from the laptop test) and T-041 (a268b81b5, standalone without libjack), 2026-11-29, unpushed. History: merge log in `tasks/README.md`.
+- **Laptop findings (2026-11-29, `notes/25` §6 pass in REAPER on x86_64):** fixed 6 (T-040), 9 (T-041) and 7 (Gneiss morph knob under automation, in the Gneiss `master` working tree, uncommitted). Left in order: 5 (VST3 menu blocks redraw / closes on automation), 4 (latency readout), 1 (black blink on resize), 8 (scale change while REAPER runs), 2 (checklist text about the Sand tooltip button), 10 (soft fonts, last). New x86_64 archives for the laptop after these.
 - **Open:** T-029 (proposal, waits for the user), T-033 (ready; its workflow change needs the user's OK), T-039 (ready, filed 2026-11-17), T-014 LV2, T-015 README (last). Parity table `notes/22` is current as of 2026-11-17: the open gaps are T-039 and T-033.
 - **Not on the board yet:** landing `hvoya-linux` in `hvoya` (order, mac/win checks after the merge); the user deferred planning it (2026-11-17).
 - **The user's own checks on real hardware:** `notes/25-real-hardware-testing.md`, `notes/25-tester-checklist.md` (Bitwig/x86_64 included).
