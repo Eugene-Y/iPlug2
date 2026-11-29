@@ -1,6 +1,6 @@
 # T-043 — The editor blinks black while it is resized
 
-- **Status:** in-progress (review)
+- **Status:** review-done (round 2 approve, 2026-11-30)
 - **Owner:** T-043 worker (subagent), 2026-11-29
 - **Branch/worktree:** `linux/T-043` from `hvoya-linux`, `/Volumes/Storage/code/IPlug2-T-043`
 - **Depends on:** —
@@ -47,11 +47,13 @@ left there (on a non-composited server, the covering window's pixels), as any GL
 Uncover and minimize/restore were not captured.
 
 `a9e87c6c9` (review R1-1): the Skia CPU path copies only the drawn controls' bounds to the window (GL swaps the
-whole frame). With no server fill, window parts outside every control kept the host's pixels for good. After an
-Expose (map, resize, uncover) the CPU path now copies the whole surface once. Proven with a CPU build of IPlugEffect
-whose panel background and corner resizer were removed for the probe (not committed), so its controls leave a strip
-at the bottom: `cpu/noflag-nocorner-open/distinct/025842.png` and `049540.png` (the final state) show REAPER's grey
-in that strip; `cpu/flag-nocorner-open/` never does.
+whole frame). With no server fill, a window part outside the drawn bounds shows what the server left there until a
+later frame's bounds cover it, and never in a UI whose frames never do. After an Expose (map, resize, uncover) the CPU
+path now copies the whole surface once. Probe: a CPU build of IPlugEffect with its panel background and corner
+resizer removed (not committed), so its controls leave a strip at the bottom. Without the copy, REAPER's grey shows
+in that strip for one state at the reopen (`cpu/noflag-nocorner-open/distinct/025842.png`), black again about 30 ms
+later; with it (`cpu/flag-nocorner-open/`) never. The final states are identical: in this UI a later frame covers
+the strip, so the copy guards UIs whose frames do not.
 
 First open is unchanged: `OpenWindow` already clears to black and swaps right after mapping (for Mesa's drawable
 size), so the first visible state is the same black as before (`after/effect-clap-open/sheet.png` vs
@@ -110,13 +112,16 @@ REAPER's FX window edge, and repeat once on the Wayland session.
 ## Log
 - 2026-11-29: claimed; worktree + SDKs; Docker reproduction (IPlugEffect CLAP corner drag: 36 % of grabs fully
   black in that run; the share depends on the grab rate, the reviewer's run of the same binary had 4 %: the robust
-  result is thousands of black grabs per run before, none after); variants A–D measured in Docker and on the VM (VM lock taken and released twice); fix A committed
-  13192acb5; Gneiss (`/Volumes/Storage/code/hvoya/Gneiss-linux`, read only, built into this worktree's `build/`)
-  before/after in Docker and on the VM; regression checks above. Next: independent review.
+  result is thousands of black grabs per run before, none after); variants A–D measured in Docker and on the VM
+  (VM lock taken and released twice); fix A committed 13192acb5; Gneiss (`/Volumes/Storage/code/hvoya/Gneiss-linux`,
+  read only, built into this worktree's `build/`) before/after in Docker and on the VM; regression checks above. Next:
+  independent review.
 - 2026-11-30: review round 1 approve (below). R1-1 fixed in `a9e87c6c9` (whole surface copied after an Expose on the
   Skia CPU path; proven with the CPU probe UI, see Fix); R1-2 Fix text reworded; R1-3 noted in the line above;
   R1-4 standalone re-run on a clean screen. Final code re-checked: GL corner probe, CPU corner probe, CPU p3b PASS,
   standalone p3b. Merges cleanly with `linux/T-042`. Next: review round 2.
+- 2026-11-30: review round 2 approve (below). R2-1: the R1-1 paragraph in Fix reworded to what the probe shows (a
+  transient strip at the reopen, not a permanent one); R2-2: Log line rewrapped. Status review-done.
 
 ## Review round 1
 Fresh-context reviewer, 2026-11-30. **Verdict: approve** (no major finding; R1-1 is worth a decision before the
