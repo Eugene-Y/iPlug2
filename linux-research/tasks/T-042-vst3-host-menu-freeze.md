@@ -133,3 +133,92 @@ key path there, T-040 made that safe, and `defer-close-after-asan` re-checks it 
   3 on the laptop covers it.
 - Sand Escape loops (`escape-loop-sand-{before,after}`): 15/15 each.
 - `scripts/coord/check-product-names.sh linux/T-042`: clean.
+
+## Review round 1
+Independent reviewer, fresh context, commits ac021e75b + 498305b18. **Verdict: changes requested** — one major
+finding (R1, a regression the change introduces under a heavy tick); the rest is minor/nit. Re-run outputs (RESULT
+files, probe variants, the prototype diff) are in `evidence/t042/review-r1/`; screenshots stay in
+`build/t042r-review/` (git-ignored). Container `t042r` (removed afterwards); the VM was not used.
+
+What was checked:
+- **Scope / §2:** only `IPlug/Linux/IPlugLinuxHost{Loop.{h,cpp},GLibTimeout.h}` and `IGraphics/Platforms/IGraphicsLinux.{h,cpp}`;
+  no shared file, so no mac/win build is affected. `check-product-names.sh linux/T-042`: clean. Own Debug build of
+  IPlugControls VST3+CLAP from the worktree (`build/t042r-ctl`): PASS, no warning from the changed files. `readelf -d`
+  NEEDED of that `.vst3`/`.clap` and of `t042-sand-after` Sand.so: libX11, libm, libc, ld-linux only — no GLib, no GTK.
+  Style: 2-space, mCamelCase, WHY-only comments (one stale, R4).
+- **Code:** `RunOverdueTimers` terminates (a timer that ran has `mLastRunMs >= now`; a timer added in a callback runs
+  once), the restart after each callback is safe against removal (`Run` deletes a removed entry, the list no longer
+  holds it), no unsigned underflow (`mLastRunMs + mIntervalMs <= now`), re-entry blocked by `mInCallback`. The open
+  token is checked before `this` is touched in the lambda and in `OnNestedHostLoopTick`; the timeout object is an
+  ancestor stack frame of every callback, so it cannot die inside one; `CloseWindow` resets the whole `Impl`, so
+  `mInMouseDown` cannot stay set across a close/reopen inside the menu; no X input is dispatched and no focus code
+  runs while it is set. The other instance timers that now run inside a mouse-down (IPlugTimer/OnIdle, the dialogs'
+  poll, an `IWebViewControl`'s poll and focus check) move no X focus as far as I can see (the web view's
+  `CheckFocus` only sends XEMBED focus-out when the focus is on another top level, which SWELL's menu is).
+- **Evidence opened:** `before-sand-env` vs `after-sand-env` strips (knob frozen at 0.4 vs 0.9 → 0.1 → 0.5 under the
+  menu), `before-ctl-env` vs `after-ctl-env` strips, `vm-alt-f4-sand/a02` and `vm-alt-f4-reaper-own-menu/a02` (menu
+  still open after Alt+F4, also REAPER's own), `no-glib-host/n02` (editor drawn), `defer-close-after-asan/d02`, `d04`.
+  They show what the task says. RESULT files and the escape-loop totals match the Log.
+- **Re-run:**
+  - `menu-freeze.sh` env, before vs after: Sand 0/0 vs 3034/651 changed pixels; IPlugControls 0/0 vs 20459/11932;
+    menu open 4 s and closed by Escape in all four (`review-r1/freeze-*`; strips in `build/t042r-review/freeze-*`
+    opened: Sand's comp knob and IPlugControls' caption/slider move under the menu).
+  - `menu-escape-loop.sh` env, after builds: IPlugControls 3 × 15/15, Sand 15/15 (`review-r1/escape-*`).
+  - T-040 `defer-close.sh`, Sand ASan (`t042-sand-asan`): REAPER alive, fx count 1, editor reopened, no ASan report
+    (`review-r1/defer-close-asan`, d01 opened). Variant with `TrackFX_Delete` instead of the close (instance destroyed
+    inside `popup()` with our timeout attached, `review-r1/probes/defer-delete.sh`): REAPER alive, FX gone, no ASan
+    report (`review-r1/defer-delete-asan`, d02 opened: "Remove FX").
+  - Hold threshold (`probes/menu-escape-loop-hold.sh`, HOLD env): 0.02 s and 0.05 s fail in both builds, 0.065 s
+    before failed once (round 6) and after 30/30, 0.08/0.1 s 15/15 both. SWELL's minimum hold is the same for both
+    builds, so the 0.15 s harness hold does not explain the Log's missed opens by itself — R1 does.
+
+Findings:
+- **R1 (major) — under a heavy tick the parameter menu closes by itself right after opening.** With IPlugControls
+  (1024×768 on llvmpipe) and 8 busy loops in the container, an envelope playing:
+  - after: 5 escape-loop runs, each ended in a failed round within its first 4 rounds (4 menus opened, 5 failed);
+    before, alternated with them under the same load: 2 × 10/10 (`review-r1/load-escape-ctl-{after,before}-*`).
+    Single `menu-freeze.sh` under load: before menu open 4 s; after no menu at t+1 s (`load-ctl-*`).
+  - Sand under the same load (light editor, small redraw): 40/40 in both builds (`load-escape-sand-*`).
+  - Trace (`probes/menu-open-trace.sh`, menu count + X focus every ~20 ms): after, the menu maps, but the X focus
+    stays on (or returns to) the FX window, and the menu closes 0.3–0.9 s later — SWELL's focus check
+    (`trace2-load-after-*`, `trace-load-after`); before, 8/8 opened and the focus went to the menu
+    (`trace-load-before`).
+  - Prototype in a scratch copy (`build/t042r-proto-tree`, diff `review-r1/prototype-first-tick-delay.diff`):
+    re-arming after max(interval, 2 × tick time) alone did not help (3 runs: 2 opened, 3 failed); adding a first
+    tick no earlier than 300 ms after the mouse-down: 26 of 27 rounds opened (10/10, 10/10, 6 then a fail), traced
+    4/4 open with the focus on the menu. So the first ticks landing in the menu's open/focus handshake are the cause,
+    and that very likely also explains the Log's two missed opens without load.
+  - This is the symptom family the task is about (a menu that closes by itself), on configurations users have:
+    software GL, an old laptop, a busy project, a large editor. Please keep the menu's opening free of ticks (delay the
+    first one, ~300 ms worked here; the duty cap may stay as a guard), re-run the loaded escape loop (IPlugControls,
+    before vs after, alternated) as acceptance, and record it in Evidence. Check the remaining 1/27 if it recurs.
+- **R2 (minor) — a cross-thread re-arm race with the fallback backend.** With the fallback backend `HandleButton`
+  runs on the fallback thread, so `mThread` is that thread; if the host's main thread iterates GLib's default
+  context meanwhile, `OnTimeout` runs there, skips the call, but re-arms and writes `mSourceId` while the fallback
+  thread may be in `Stop()` / unwinding `HandleButton`: a source can survive pointing at a dead stack frame. Rare
+  (a host without IRunLoop/timer-support that runs GLib), but cheap to close: start the timeout only when
+  `mLoop->IsHostDriven()` (`RunOverdueTimers` is a no-op otherwise and the draw is thread-gated anyway), and on a
+  foreign thread keep the source (`return TRUE`) without touching members.
+- **R3 (minor) — the read-only `ProcessXEvents` path reads only once.** `XEventsQueued(…, QueuedAfterReading)`
+  reads the socket only while Xlib's queue is empty; after the first queued event, later ones stay in the socket and
+  the fd stays readable. A host that polls our fd level-triggered inside its nested loop would spin, when the
+  mouse-down came from the display timer. Strictly better than before (input was dispatched re-entrantly) and not
+  reached in REAPER; either drain into a local buffer replayed after the mouse-down, or make the comment say what it
+  guarantees. Related, pre-existing: if the mouse-down came from the fd callback, `Run`'s `mInCallback` guard skips
+  the fd in such a host, which spins the same way — a line under Open.
+- **R4 (nit) — stale comment:** `RemoveTimer`'s "Dispatch() deletes it once the callback…" — it is `Run()` now.
+- **R5 (nit) — "not double-driven" is too strong.** It holds when the host services a timer at least at its
+  interval; REAPER ran our 16 ms timer at ~13 Hz (39 per 3 s), so a host that services IRunLoop inside its menu at
+  that rate gets both. Harmless (`mLastRunMs`, `mInCallback`); reword in Fix.
+- **R6 (minor) — symptom 2: the analysis covers the framework, not product code.** Convincing that iPlug2 code runs
+  nothing during the menu on 7.82 but `setParamNormalized`; the runs used Sand and IPlugControls only. One product
+  calls the host from UI paths (Begin/SendParameterValueFromUI/End helpers, morph gestures) and does morph work in
+  `OnIdle`, which with this fix also runs inside the menu. Laptop step 2 should run both products, note which one
+  (and which parameter) closes, and tell "closes right after opening" (R1-like) from "closes when the automated value
+  changes".
+- **R7 (nit) — reproducibility:** `load-repeating-vs-rescheduled.txt` comes from `build/t042-load-compare.sh`
+  (git-ignored) and the repeating variant's code is not kept; commit the helper or give a one-line recipe.
+
+Symptom 3 (Alt+F4) is convincing: REAPER's own mixer menu behaves identically under Mutter, and T-040's path is
+re-checked (above). Laptop steps 1, 3 and 4 are right; add R1's check to step 3 (quick right-clicks on the larger
+editor while the project plays).
