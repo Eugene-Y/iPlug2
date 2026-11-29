@@ -1,0 +1,69 @@
+Breakpoint 1 at 0x418d0
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/aarch64-linux-gnu/libthread_db.so.1".
+[New Thread 0xfffff527ee00 (LWP 578)]
+[New Thread 0xfffff5076e00 (LWP 579)]
+[Thread 0xfffff5076e00 (LWP 579) exited]
+[Thread 0xfffff527ee00 (LWP 578) exited]
+[New Thread 0xfffff527ee00 (LWP 580)]
+[New Thread 0xfffff5076e00 (LWP 581)]
+[New Thread 0xfffff4fd4e00 (LWP 582)]
+[New Thread 0xfffff4f44e00 (LWP 583)]
+[New Thread 0xfffff4eb4e00 (LWP 584)]
+[New Thread 0xfffff4e24e00 (LWP 585)]
+[New Thread 0xfffff4614e00 (LWP 586)]
+[Thread 0xfffff4614e00 (LWP 586) exited]
+[New Thread 0xfffff4614e00 (LWP 587)]
+[Thread 0xfffff4614e00 (LWP 587) exited]
+[New Thread 0xfffff4614e00 (LWP 588)]
+[New Thread 0xfffff4584e00 (LWP 589)]
+[New Thread 0xffffe954ee00 (LWP 590)]
+[New Thread 0xffffe8d3ee00 (LWP 591)]
+[New Thread 0xffffcee7ee00 (LWP 592)]
+[New Thread 0xffffce66ee00 (LWP 593)]
+[New Thread 0xffffcde5ee00 (LWP 594)]
+[New Thread 0xffffcd64ee00 (LWP 595)]
+[New Thread 0xffffcce3ee00 (LWP 596)]
+[New Thread 0xffffafffee00 (LWP 597)]
+[New Thread 0xffffaf7eee00 (LWP 598)]
+[New Thread 0xffffaefdee00 (LWP 599)]
+[New Thread 0xffffae7cee00 (LWP 600)]
+[New Thread 0xffffadfbee00 (LWP 601)]
+[New Thread 0xffffad7aee00 (LWP 602)]
+[Thread 0xffffad7aee00 (LWP 602) exited]
+[Thread 0xffffadfbee00 (LWP 601) exited]
+[Thread 0xffffae7cee00 (LWP 600) exited]
+[Thread 0xffffaefdee00 (LWP 599) exited]
+[Thread 0xffffaf7eee00 (LWP 598) exited]
+[Thread 0xffffafffee00 (LWP 597) exited]
+[Thread 0xffffcce3ee00 (LWP 596) exited]
+[Thread 0xffffcd64ee00 (LWP 595) exited]
+[Thread 0xffffcde5ee00 (LWP 594) exited]
+[Thread 0xffffce66ee00 (LWP 593) exited]
+[Thread 0xffffcee7ee00 (LWP 592) exited]
+[Thread 0xffffe8d3ee00 (LWP 591) exited]
+[Thread 0xffffe954ee00 (LWP 590) exited]
+[Thread 0xfffff4584e00 (LWP 589) exited]
+[Thread 0xfffff4614e00 (LWP 588) exited]
+[Thread 0xfffff4eb4e00 (LWP 584) exited]
+[Thread 0xfffff4f44e00 (LWP 583) exited]
+[Thread 0xfffff4fd4e00 (LWP 582) exited]
+[Thread 0xfffff5076e00 (LWP 581) exited]
+[Thread 0xfffff527ee00 (LWP 580) exited]
+
+Thread 1 "IPlugInstrument" hit Breakpoint 1, 0x0000fffff70ef2f4 in exit () from /lib/aarch64-linux-gnu/libc.so.6
+  Id   Target Id                                         Frame 
+* 1    Thread 0xfffff7e4d020 (LWP 576) "IPlugInstrument" 0x0000fffff70ef2f4 in exit () from /lib/aarch64-linux-gnu/libc.so.6
+  9    Thread 0xfffff4e24e00 (LWP 585) "gmain"           0x0000fffff7190bdc in poll () from /lib/aarch64-linux-gnu/libc.so.6
+
+Thread 9 (Thread 0xfffff4e24e00 (LWP 585) "gmain"):
+#0  0x0000fffff7190bdc in poll () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000fffff7ba1b7c in ??? () at /lib/aarch64-linux-gnu/libglib-2.0.so.0
+#2  0x0000fffff7b3ebc8 [PAC] in g_main_context_iteration () at /lib/aarch64-linux-gnu/libglib-2.0.so.0
+
+Thread 1 (Thread 0xfffff7e4d020 (LWP 576) "IPlugInstrument"):
+#0  0x0000fffff70ef2f4 in exit () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000fffff70d84c8 in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000fffff70d8598 in __libc_start_main () at /lib/aarch64-linux-gnu/libc.so.6
+[Thread 0xfffff4e24e00 (LWP 585) exited]
+[Inferior 1 (process 576) exited normally]

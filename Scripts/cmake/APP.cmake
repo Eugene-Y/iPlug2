@@ -97,7 +97,10 @@ if(NOT TARGET iPlug2::APP)
     )
   elseif(UNIX AND NOT APPLE AND NOT EMSCRIPTEN)
     target_include_directories(iPlug2::APP INTERFACE ${SWELL_DIR})
-    target_sources(iPlug2::APP INTERFACE ${IPLUG2_DIR}/IPlug/Linux/IPlugAPPLinux.cpp)
+    # JACK is loaded at run time (IPlugLinuxJack.cpp): the app must start on desktops without libjack.so.0
+    target_sources(iPlug2::APP INTERFACE
+      ${IPLUG2_DIR}/IPlug/Linux/IPlugAPPLinux.cpp
+      ${IPLUG2_DIR}/IPlug/Linux/IPlugLinuxJack.cpp)
 
     set(_LICE_DIR "${SWELL_DIR}/../lice")
     set(IPLUG2_SWELL_SRC
@@ -165,7 +168,6 @@ if(NOT TARGET iPlug2::APP)
       ${GIO_LIBRARIES}
       ${FREETYPE_LIBRARIES}
       ${ALSA_LINK_LIBRARIES}
-      ${JACK_LINK_LIBRARIES}
       ${PULSEAUDIO_LINK_LIBRARIES}
       pthread
       dl

@@ -182,7 +182,9 @@ glxinfo -B; echo "$XDG_SESSION_TYPE"
   own user data: `~/.local/share/<Name>` (the installer never touches either).
 - Requirements as the README states them: glibc 2.35+, X11 or XWayland, libX11 and an OpenGL 2.1 `libGL.so.1`;
   optional libfontconfig, libXcursor, zenity/kdialog/xdg-desktop-portal for file dialogs; the standalone also GTK 3,
-  ALSA, PulseAudio and JACK client libraries. Ubuntu desktop has all of them (the report script lists them).
+  ALSA and PulseAudio client libraries, and JACK's only if JACK should be offered. Ubuntu desktop has all of them but
+  libjack.so.0, which a default 24.04 install lacks (the report script lists them). Builds before T-041 linked
+  libjack directly and did not start at all without it (real-hardware test 2026-11-29).
 
 ### Once per session
 `sh collect-linux-report.sh` (from the data stick) writes `linux-report-<date>.txt`: distro, kernel, glibc, CPU and
