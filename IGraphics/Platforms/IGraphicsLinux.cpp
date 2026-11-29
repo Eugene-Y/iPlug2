@@ -638,13 +638,14 @@ void* IGraphicsLinux::OpenWindow(void* pParent)
   attributes.event_mask = kWindowEventMask;
   // The GL visual may differ from the parent's; without an explicit border pixel that is a BadMatch.
   attributes.border_pixel = 0;
-  attributes.background_pixel = BlackPixel(pDisplay, screen);
+  // No background: the X server would fill the window with it at every resize, and that shows until the next frame.
+  attributes.background_pixmap = None;
 
   w.mWindowW = std::max(1, static_cast<int>(WindowWidth() * GetScreenScale()));
   w.mWindowH = std::max(1, static_cast<int>(WindowHeight() * GetScreenScale()));
   w.mWindow = XCreateWindow(pDisplay, w.mParent ? w.mParent : root, 0, 0, w.mWindowW, w.mWindowH, 0,
                             pVisual->depth, InputOutput, pVisual->visual,
-                            CWColormap | CWEventMask | CWBorderPixel | CWBackPixel, &attributes);
+                            CWColormap | CWEventMask | CWBorderPixel | CWBackPixmap, &attributes);
 
   w.mWindowAlive = w.mWindow != 0;
   w.mXEmbed = XInternAtom(pDisplay, "_XEMBED", False);
