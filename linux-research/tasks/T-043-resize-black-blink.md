@@ -180,3 +180,51 @@ Findings:
 - **R1-4 (nit) — `after/controls-app-p3b/` screens** show REAPER windows from an earlier run still on the Xvfb
   screen behind the standalone; the app itself is drawn correctly, but a clean screen makes the evidence easier to
   read next time.
+
+## Review round 2
+Same reviewer, 2026-11-30, on `a9e87c6c9` + `5df81d71c`. **Verdict: approve.** No major finding; R2-1 is a
+text correction in the Fix paragraph (no code change).
+
+What was checked:
+- **Diff `a9e87c6c9`.** Logic correct: `mWholeFrameDue` starts true (the first frame copies the whole surface, which
+  also covers the CPU first open), and is set on the editor's last Expose (`count == 0`). It stays set while drawing is
+  skipped (hidden / fully obscured / not dirty), so the copy happens at the first real frame. It is cleared only once
+  that copy is done. A ForgetGravity resize always exposes the whole window, so the corner resizer and host resizes
+  are covered too. Outside the controls the raster surface is zero-filled, so those parts show black as they did
+  with the old background pixel. It is CPU-only (`#ifdef IGRAPHICS_CPU`, both sites), Linux-only, and the comment is
+  a WHY. Builds clean: `build/t043r-cpu` (Skia CPU, IPlugEffect + IPlugControls CLAP) and `build/t043r-after`
+  (NanoVG GL2 IPlugEffect CLAP), no diagnostic in `IGraphicsLinux.cpp`.
+- **Re-runs** (container `t043r`, outputs in `evidence/t043/review/r2/`, not committed), grabs >90 % black:
+
+  | run | result |
+  |---|---|
+  | GL IPlugEffect CLAP corner, final code | 0 / 64393 |
+  | CPU IPlugEffect CLAP corner, final code (stock UI) | 0 / 54521 |
+  | same, `GRAB_PAD=240x170` | 0 / 21677 (max 0.2 %) |
+  | CPU `t043-cpu-var/orig` (background pixel, panel-less UI) corner | 699 / 45703 (the CPU path blinked too) |
+
+  IPlugControls **Skia CPU** CLAP p3b (my build): **RESULT PASS**. `r2/cpu-controls-clap-p3b/sheet-key.png` looked at
+  (knob drag, text entry, OS popup, context menu, reopen, two instances): all drawn correctly.
+- **Cover/uncover, non-composited** (`r2/uncover.sh`, an xlogo window over the lower half of the editor, then
+  removed; `r2/uncover-sheet.png`): `noflag-nocorner`, `flag-nocorner` and the final CPU build all repaint
+  completely. No red or white xlogo pixels are left after the uncover.
+- **Evidence:** `after/r2-sheet-cpu-p3b-and-app.png` (standalone now on a clean screen, R1-4 done), the
+  `cpu/*-nocorner-open` sheets, and the reworded Fix (R1-2) and Log (R1-3) are fine.
+- `git merge-tree --write-tree` with `linux/T-042` (`b74d1fb2d`) and with `hvoya-linux` (`081f60f27`): both clean.
+
+Findings:
+- **R2-1 (minor, text): the R1-1 proof cites a frame that does not show the strip, and "for good" is not what this
+  probe shows.**
+  - `cpu/noflag-nocorner-open/distinct/049540.png` ("the final state") is pixel-identical to
+    `cpu/flag-nocorner-open/distinct/049461.png` (ImageMagick `compare -metric AE` = 0). Neither has a grey strip.
+  - In the no-flag run, REAPER's grey strip appears only in `025842.png`, one distinct state at the reopen, and is
+    black again by `025873.png` about 30 ms later. `049512.png` is a grab taken in the middle of a copy.
+  - My uncover test above shows the no-flag build repainting fully too. In this UI a later frame's dirty union
+    evidently covers the window, so the defect without the fix is a transient strip at reopen, not a permanent
+    one. My round-1 "for good" was a worst case from reading the code, not something observed.
+  - The fix stays right: after an Expose every window pixel is undefined, and the whole-surface copy is the minimal
+    correct answer. Keep it.
+  - Reword the `a9e87c6c9` paragraph to match the evidence: one transient strip at reopen in the probe UI
+    (`025842.png`); final states identical with and without the fix; the copy guards UIs whose later frames do not
+    cover the window. Drop `049540.png` as proof.
+- **R2-2 (nit):** the reflowed first Log bullet now has one line well past the file's wrap width.
