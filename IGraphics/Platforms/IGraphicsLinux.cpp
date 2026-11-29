@@ -26,6 +26,7 @@
 #include "IPopupMenuControl.h"
 #include "ITextEntryControl.h"
 #include "Linux/IPlugLinuxDBus.h" // before Xlib, whose Bool macro would rename linux_dbus::Bool
+#include "Linux/IPlugLinuxHostGLibTimeout.h"
 #include "Linux/IPlugLinuxHostLoop.h"
 #include "Linux/IPlugLinuxOpen.h"
 
@@ -436,8 +437,10 @@ struct IGraphicsLinux::Impl
   int mParentH = 0;
 
   HostLoop* mLoop = nullptr;
+  uint32_t mFrameMs = 16;
   int mTimerId = 0;
   int mFdId = 0;
+  bool mInMouseDown = false;
   // Shared with the callbacks on the stack: an event handler can make the host close the editor (and so
   // delete this object) synchronously; the callback checks the flag before touching the editor again.
   std::shared_ptr<bool> mOpen;
@@ -755,8 +758,8 @@ void* IGraphicsLinux::OpenWindow(void* pParent)
   w.mLoop = pLoop;
   w.mFdId = w.mLoop->AddFd(ConnectionNumber(pDisplay), HostLoop::kFdRead,
                            [this](int, int flags) { OnXConnectionReadable(flags); });
-  const uint32_t frameMs = static_cast<uint32_t>(std::max(1, 1000 / std::max(1, FPS())));
-  w.mTimerId = w.mLoop->AddTimer(frameMs, [this]() { OnDisplayTimer(); });
+  w.mFrameMs = static_cast<uint32_t>(std::max(1, 1000 / std::max(1, FPS())));
+  w.mTimerId = w.mLoop->AddTimer(w.mFrameMs, [this]() { OnDisplayTimer(); });
   w.mDialogs = std::make_unique<LinuxDialogs>(*w.mLoop);
   w.mOpenedW = w.mWindowW;
   w.mOpenedH = w.mWindowH;
@@ -910,6 +913,11 @@ void IGraphicsLinux::OnXConnectionReadable(int flags)
 
 void IGraphicsLinux::OnDisplayTimer()
 {
+  if (mImpl->mInMouseDown)
+  {
+    DrawDirtyControls();
+    return;
+  }
   if (!ProcessXEvents())
     return;
   mImpl->mFileDrop.Idle();
@@ -938,6 +946,15 @@ void IGraphicsLinux::OnDisplayTimer()
     ShowDueTooltip();
 }
 
+void IGraphicsLinux::OnNestedHostLoopTick()
+{
+  const std::shared_ptr<bool> open = mImpl->mOpen;
+  mImpl->mLoop->RunOverdueTimers();
+  // Also when the display timer is the callback the mouse-down came from: that one does not run again until it returns.
+  if (*open)
+    DrawDirtyControls();
+}
+
 bool IGraphicsLinux::ProcessXEvents()
 {
   const std::shared_ptr<bool> open = mImpl->mOpen;
@@ -946,6 +963,12 @@ bool IGraphicsLinux::ProcessXEvents()
 
   Display* pDisplay = mImpl->mDisplay;
   ScopedXErrorTrap trap(pDisplay);
+  if (mImpl->mInMouseDown)
+  {
+    // Read, so that the connection stops polling readable; the drain around the mouse-down handles them after it.
+    XEventsQueued(pDisplay, QueuedAfterReading);
+    return *open;
+  }
   while (*open && XPending(pDisplay) > 0)
   {
     XEvent event;
@@ -1177,10 +1200,23 @@ void IGraphicsLinux::HandleButton(const XEvent& event)
     w.mCursorX = x;
     w.mCursorY = y;
 
+    // A host may run a modal loop inside the mouse-down that does not service the run loop it gave us (our timers,
+    // our X connection): REAPER's VST3 parameter menu iterates only GLib's default context and SWELL's timers. Until
+    // it returns, a GLib timeout runs our timers, and the editor gets frames but no input or focus changes: we are
+    // still inside the mouse-down, and taking the focus would close such a menu.
+    const std::shared_ptr<bool> open = w.mOpen;
+    HostGLibTimeout nestedLoopTimeout;
+    nestedLoopTimeout.Start(w.mFrameMs, [this, open]() {
+      if (*open)
+        OnNestedHostLoopTick();
+    });
+    w.mInMouseDown = true;
     if (isDoubleClick)
       OnMouseDblClick(x, y, info.ms);
     else
       OnMouseDown({ info });
+    if (*open)
+      w.mInMouseDown = false;
   }
   else if (buttonMask)
   {

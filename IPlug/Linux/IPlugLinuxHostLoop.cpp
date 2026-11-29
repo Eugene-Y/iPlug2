@@ -52,6 +52,13 @@ static std::atomic<int> sLiveRegistrations { 0 };
 
 static thread_local const HostLoop* tFallbackThreadOf = nullptr;
 
+static uint64_t NowMs()
+{
+  timespec ts;
+  clock_gettime(CLOCK_MONOTONIC, &ts);
+  return (uint64_t) ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+}
+
 HostLoop::HostLoop(const char* ownerName)
 {
   SetOwnerName(ownerName);
@@ -205,19 +212,44 @@ bool HostLoop::SetBackend(std::unique_ptr<HostLoopBackend> backend)
 void HostLoop::Dispatch(bool isFd, uintptr_t handle, int fdFlags)
 {
   WDL_MutexLock lock(&mMutex);
-  HostLoopEntry* pEntry = nullptr;
   for (int i = 0; i < mEntries.GetSize(); i++)
   {
-    HostLoopEntry* pCandidate = mEntries.Get(i);
-    if (pCandidate->mRegistered && pCandidate->mIsFd == isFd && pCandidate->mHandle == handle)
+    HostLoopEntry* pEntry = mEntries.Get(i);
+    if (pEntry->mRegistered && pEntry->mIsFd == isFd && pEntry->mHandle == handle)
     {
-      pEntry = pCandidate;
-      break;
+      Run(pEntry, fdFlags);
+      return;
     }
   }
+}
 
+void HostLoop::RunOverdueTimers()
+{
+  WDL_MutexLock lock(&mMutex);
+  if (!mHostDriven)
+    return;
+
+  const uint64_t now = NowMs();
+  // Starts over after each callback, which may add or remove entries. One that ran is no longer overdue.
+  for (int i = 0; i < mEntries.GetSize();)
+  {
+    HostLoopEntry* pEntry = mEntries.Get(i);
+    const bool overdue = pEntry->mRegistered && !pEntry->mIsFd && !pEntry->mInCallback
+                      && pEntry->mLastRunMs + pEntry->mIntervalMs <= now;
+    if (overdue)
+    {
+      Run(pEntry, 0);
+      i = 0;
+    }
+    else
+      i++;
+  }
+}
+
+void HostLoop::Run(HostLoopEntry* pEntry, int fdFlags)
+{
   // A host that runs a nested loop inside our callback would otherwise re-enter the same entry.
-  if (!pEntry || pEntry->mInCallback)
+  if (pEntry->mInCallback)
     return;
 
   pEntry->mInCallback = true;
@@ -225,16 +257,19 @@ void HostLoop::Dispatch(bool isFd, uintptr_t handle, int fdFlags)
   const long tid = HostLoopThreadId();
   const char* where = tid == mInitThread ? "main" : "OFF-MAIN";
   if (pEntry->mCalls == 0)
-    HostLoopTrace("%s: first %s callback id=%d backend=%s on %s (init-tid=%ld)", mOwnerName, isFd ? "fd" : "timer", pEntry->mId, mBackend ? mBackend->GetName() : "none", where, mInitThread);
+    HostLoopTrace("%s: first %s callback id=%d backend=%s on %s (init-tid=%ld)", mOwnerName, pEntry->mIsFd ? "fd" : "timer", pEntry->mId, mBackend ? mBackend->GetName() : "none", where, mInitThread);
   else if (tid != mInitThread && pEntry->mCalls % 250 == 0)
-    HostLoopTrace("%s: %s callback id=%d call=%u on OFF-MAIN (init-tid=%ld)", mOwnerName, isFd ? "fd" : "timer", pEntry->mId, pEntry->mCalls, mInitThread);
+    HostLoopTrace("%s: %s callback id=%d call=%u on OFF-MAIN (init-tid=%ld)", mOwnerName, pEntry->mIsFd ? "fd" : "timer", pEntry->mId, pEntry->mCalls, mInitThread);
 #endif
   pEntry->mCalls++;
 
-  if (isFd)
+  if (pEntry->mIsFd)
     pEntry->mFdFunc(pEntry->mFd, fdFlags);
   else
+  {
+    pEntry->mLastRunMs = NowMs();
     pEntry->mTimerFunc();
+  }
 
   pEntry->mInCallback = false;
   if (pEntry->mRemoved)
@@ -245,13 +280,6 @@ void HostLoop::Dispatch(bool isFd, uintptr_t handle, int fdFlags)
 
 namespace
 {
-
-uint64_t NowMs()
-{
-  timespec ts;
-  clock_gettime(CLOCK_MONOTONIC, &ts);
-  return (uint64_t) ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
-}
 
 class FallbackHostLoopBackend final : public HostLoopBackend
 {

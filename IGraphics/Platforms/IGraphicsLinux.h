@@ -81,6 +81,7 @@ private:
   void CachePlatformFont(const char* fontID, const PlatformFontPtr& font) override {}
 
   void OnDisplayTimer();
+  void OnNestedHostLoopTick();
   void OnXConnectionReadable(int flags);
   IText StandInMenuText();
   /** @return false when the window closed while handling an event: the caller must return without touching this. */
