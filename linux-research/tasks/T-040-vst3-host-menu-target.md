@@ -1,6 +1,6 @@
 # T-040 — VST3 host context menu: item targets outlive the editor
 
-- **Status:** in progress
+- **Status:** review-done (round 2 approve, 2026-11-29)
 - **Owner:** coordinator session (real-hardware test findings, 2026-11-29)
 - **Branch/worktree:** `linux/T-040` from `hvoya-linux`, `/Volumes/Storage/code/IPlug2-T-040`
 - **Depends on:** —
@@ -32,12 +32,16 @@ exists and the control is still attached (`GetControlIdx`). Nothing after `popup
   `scripts/probe/t040/defer-close.sh`, found by the round-1 reviewer): REAPER runs `reaper.defer` callbacks inside the
   parameter menu's modal loop, so a deferred `TrackFX_Show(t,0,2)` armed just before the right-click closes the FX
   window — and destroys the editor — while `popup()` runs (d01 menu open, d02 window gone, status bar "Close FX
-  config"). Sand VST3 (Sand-linux 95be3b0, ASan) in Docker REAPER 7.82:
-  - before (built against `hvoya-linux`'s IGraphics, `build/t040r-sand-before-asan`): REAPER DEAD, ASan SEGV with the
+  config"; in the before run d02 is black because REAPER is already dead). Sand VST3 (Sand-linux 95be3b0, ASan) in
+  Docker REAPER 7.82:
+  - before (built against a copy of this tree whose `IGraphics/` is a real copy — not symlinks, or GCC follows them
+    and includes both `IGraphics.h` — with `hvoya-linux`'s `IGraphics.{h,cpp}`; `build/t040r-iplug-before`, Sand built
+    with `IPLUG2_DIR=` that copy into `build/t040r-sand-before-asan`): REAPER DEAD, ASan SEGV with the
     real-hardware stack — `PopupHostContextMenuForParam` → REAPER's menu destructor (`asan.log`);
   - after (this branch, `build/t040-sand-asan`): REAPER alive, FX still there, the editor reopens (d04), no ASan
     report.
-  - Lifetime order on the fixed build (`evidence/t040/review-lifetime/gdb.out`, reviewer's gdb run): `~IGraphics` from
+  - Lifetime order (`evidence/t040/review-lifetime/gdb.out`, reviewer's gdb run on the 954b241e4 build; R3/R4 do
+    not change lifetimes): `~IGraphics` from
     `IPlugVST3View::removed` first, then `~HostContextMenuTarget` from our `IPtr` at the end of
     `PopupHostContextMenuForParam`: the editor died inside `popup()`, and the target was the last thing freed.
 - **Menus still work** (`evidence/t040/sand-items/`, same ASan build of this branch): e02 menu with REAPER's and Sand's
@@ -60,7 +64,9 @@ exists and the control is still attached (`GetControlIdx`). Nothing after `popup
 ## Log
 - 2026-11-29: lock taken, worktree created; probe + fix + Docker/mac checks; commit 954b241e4.
 - 2026-11-29: review round 1 (below): approve; R1 evidence rewritten with the deferred-close probe (before: crash,
-  after: clean), R2 under Open, R3 `>= 0`, R4 member comment shortened, R5 → CROSS_PLATFORM_FINDINGS T40-1.
+  after: clean), R2 under Open, R3 `>= 0`, R4 member comment shortened, R5 → CROSS_PLATFORM_FINDINGS T40-1; commit 7aae31a38.
+- 2026-11-29: review round 2 (below): approve; its three optional nits folded into Evidence. Hand-over: commits
+  954b241e4, 7aae31a38 and this one; evidence `evidence/t040/`; open points under Open.
 
 ## Review round 1
 Independent reviewer, fresh context, commit 954b241. **Verdict: approve.** No major finding; R1 is an evidence/doc
@@ -117,3 +123,28 @@ Findings:
 - **R5 (nit, no change requested)** — IControl still derives from `IContextMenuTarget`/`FObject`; nothing in iPlug2
   passes a control as a target any more. Kept for API compatibility, which is right, but plug-in code that passes an
   IControl to a host menu itself would still have the old hazard: one line in CROSS_PLATFORM_FINDINGS.
+
+## Review round 2
+Same reviewer, commit 7aae31a38. **Verdict: approve.** All round-1 findings are addressed; no major or minor finding
+left.
+
+Re-checked:
+- **R1**: `scripts/probe/t040/defer-close.sh` re-run by the reviewer in its own container (t040r, removed afterwards)
+  on both Sand ASan builds, output in `build/t040-review2/{before,after}`. Before (`build/t040r-sand-before-asan`):
+  `REAPER DEAD`, ASan SEGV at the `release()` after `popup()` (IGraphics.cpp:1520 of the pre-fix file). After
+  (`build/t040-sand-asan`, objects newer than the R3/R4 source edits): `REAPER alive`, fx count 1, the editor
+  reopens, `asan.log` empty. The committed `evidence/t040/defer-close-{before,after}` match (screenshots opened:
+  d01 menu open with Sand's items in both; after d02 window gone with "Close FX config", d04 reopened). Evidence
+  and Open now say what they show; `before-vst3` is described correctly.
+- **R2**: one line under Open, accepted. **R3**: `>= 0`. **R4**: header comment says only what the member is for; the
+  reason stays once, on the class. **R5**: CROSS_PLATFORM_FINDINGS T40-1 is accurate.
+- Diff since round 1 is only those two source lines plus docs/evidence/probe; nothing else in shared code changed.
+
+Nits (optional, no re-review needed):
+- Evidence says "d01 menu open, d02 window gone, status bar Close FX config" for the probe in general; in
+  `defer-close-before` d02 is a black screen because REAPER is already dead by then. Say so for the before run.
+- `review-lifetime/gdb.out` was recorded on the 954b241 build; R3/R4 do not touch lifetimes, so it still holds, but a
+  word saying which build it is avoids the question.
+- The before build has no recipe in the repo: one line (copy of the tree with `hvoya-linux`'s `IGraphics.{h,cpp}`;
+  the `IGraphics/` dir must be a real copy, not symlinks, or GCC follows the symlinked headers into the real
+  directory and includes both `IGraphics.h` versions) lets the next person rebuild it.
