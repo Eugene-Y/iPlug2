@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """T-044: the window scale and Xft.dpi a GTK3 process starting now gets from the desktop (XSettings
-Gdk/WindowScalingFactor and Xft/DPI, which GDK reads at startup and follows at run time)."""
+Gdk/WindowScalingFactor and Xft/DPI, which GDK reads at startup and follows at run time).
+Needs python3-gi with GTK 3: the VM has it, the Docker image does not."""
 import gi
 gi.require_version("Gdk", "3.0")
 gi.require_version("Gtk", "3.0")

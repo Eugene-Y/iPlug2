@@ -3,6 +3,7 @@
 # (gdb on the iPlug entry points: CLAP set_scale / VST3 setContentScaleFactor reach IGEditorDelegate::SetScreenScale,
 # every ConfigureNotify of the editor's window and of its parent), screenshots and window trees per phase, then the
 # same after closing and reopening the FX window. Puts the scale back afterwards, also on failure.
+# aarch64 only (gdb reads the arguments from aarch64 registers): the VM and the Docker image.
 # Runs on the VM inside the GNOME session:
 #   vm-run.sh probe/t044/scale-change.sh <out> "<FX>" <plugin|-> <from> <to> [<Mutter mode id>]
 #   FX: e.g. "CLAP: IPlugEffect", "VST3: Gneiss", "ReaEQ" (REAPER's own, for comparison; plugin -)
@@ -28,6 +29,7 @@ if [ "$MODE" = xsettings ]; then
 else
   OLD_SF=$(gsettings get $IFACE scaling-factor | awk '{print $NF}')
   OLD_MODE=$(timeout 20 $MUTTER --state | sed -n "s/^modes: \[('[^']*', '\([^']*\)'.*/\1/p")
+  OLD_SCALE=$(timeout 20 $MUTTER --state | sed -n 's/^logical monitors[^[]*\[(0, 0, \([0-9.]*\)).*/\1/p')
 fi
 RPID=; GDB=
 setscale() { # <scale>
@@ -41,7 +43,7 @@ restore() {
   [ -n "$XSM" ] && kill "$XSM"
   [ "$MODE" = xsettings ] || gsettings set $IFACE scaling-factor "$OLD_SF"
   if [ -n "$MODE" ] && [ "$MODE" != xsettings ]; then
-    timeout 40 $MUTTER 1 "$OLD_MODE"; timeout 10 xrandr --output "$(xrandr | awk '/ connected/{print $1; exit}')" --auto; sleep 2
+    timeout 40 $MUTTER "${OLD_SCALE:-1}" "$OLD_MODE"; timeout 10 xrandr --output "$(xrandr | awk '/ connected/{print $1; exit}')" --auto; sleep 2
     timeout 20 $MUTTER --state | sed 's/^/restored /'
   fi
   [ -n "$GDB" ] && { sudo -n pkill -INT -f "gdb -q -batch -p $RPID" 2>/dev/null; pkill -INT -f "^sudo -n /usr/bin/gdb -q -batch -p $RPID" 2>/dev/null; wait $GDB 2>/dev/null; }
@@ -69,7 +71,8 @@ show() { "$HERE/rpr.sh" "local t=reaper.GetTrack(0,0); reaper.TrackFX_Show(t,0,$
 
 : > "$OUT/phases.txt"; rm -f /tmp/t044-stub.log
 setscale "$FROM"; sleep 3
-{ echo "scale $FROM -> $TO, through ${MODE:+Mutter at mode }${MODE:-gsettings scaling-factor}"; xrandr | head -2; xprop -root RESOURCE_MANAGER
+case "$MODE" in xsettings) HOW="xsettings-mgr";; "") HOW="gsettings scaling-factor";; *) HOW="Mutter at mode $MODE";; esac
+{ echo "scale $FROM -> $TO, through $HOW"; command -v xrandr >/dev/null && xrandr | head -2; xprop -root RESOURCE_MANAGER
   python3 "$HERE/probe/t044/gdk-scale.py" 2>/dev/null; [ -n "$MODE" ] && [ "$MODE" != xsettings ] && timeout 20 $MUTTER --state; } > "$OUT/desktop.txt"
 if [ "$PLUG" = - ]; then "$HERE/reaper-up.sh"; else "$HERE/reaper-up.sh" "$PLUG"; fi
 RPID=$(cat /tmp/reaper.pid)

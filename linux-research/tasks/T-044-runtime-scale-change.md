@@ -1,6 +1,6 @@
 # T-044 — Desktop scale changed while REAPER runs
 
-- **Status:** in-progress
+- **Status:** review-done (round 1 approve, 2026-11-30)
 - **Owner:** T-044 worker (subagent), 2026-11-30
 - **Branch/worktree:** `linux/T-044` from `hvoya-linux`, `/Volumes/Storage/code/IPlug2-T-044`
 - **Depends on:** —
@@ -21,7 +21,8 @@ the parent. Reopening the FX window passes `set_scale 1` again and sizes the con
 framework-free X11 CLAP stub gets the same. Started at 200 %, SWELL pins GDK and REAPER (and the editors) stay at 200 %
 after a change to 100 %. Nothing of ours to fix: we never draw outside our window (the garbage is REAPER's
 unpainted container), we follow every scale REAPER passes, and following the desktop on our own would fight REAPER's
-explicit scale 1. Workaround: restart REAPER after changing the desktop scale.
+explicit scale 1. Workaround: restart REAPER after changing the desktop scale (or start it with `GDK_SCALE` set to
+its startup scale, so it ignores desktop changes consistently).
 
 ## Acceptance
 - [x] Evidence whether REAPER passes a new scale at run time (CLAP `set_scale`, VST3 `setContentScaleFactor`, a
@@ -30,7 +31,7 @@ explicit scale 1. Workaround: restart REAPER after changing the desktop scale.
 - [x] Close + reopen of the FX window after the change checked: does not help (`set_scale 1`, container doubled).
 - [x] REAPER's own UI (GDK-scaled), ReaEQ (scales with REAPER) and a non-iPlug X11 CLAP stub (same as ours) compared.
 - [x] Documented with evidence that it is REAPER's (what the user sees, the workaround); no code change.
-- [ ] Independent review; evidence in `evidence/t044/`, probes in `scripts/probe/t044/`.
+- [x] Independent review (notes/42, approve); evidence in `evidence/t044/`, probes in `scripts/probe/t044/`.
 
 ## Log
 - 2026-11-30: claimed (lock `T-044`), worktree created, SDKs installed (`install-sdks.sh`). VM lock taken.
@@ -51,3 +52,17 @@ explicit scale 1. Workaround: restart REAPER after changing the desktop scale.
 - 2026-11-30 review round 1 (`notes/42-review-T-044.md`): **approve**, no Major/Medium; 4 Low (container moved vs grown
   at the change and the VM's second editor image; host-resize-on case, `review-responsive-clap-1to2`; `GDK_SCALE=1`
   proves the mechanism, `review-effect-clap-1to2-gdkscale1`; "VM numbers exactly" overstated) + 3 Nit (doc/probe).
+- Review findings addressed (no re-review needed: all Low/Nit, verdict already approve): notes/41 now says the
+  container either doubles or keeps its size and moves at the change (doubles on reopen), corrects the VM's second
+  editor image, adds the host-resize-on row and the `GDK_SCALE=1` proof + workaround, the VM 900×572 vs 900×610
+  difference, that the reopen size is inferred (no `get_size` breakpoint), and when `ui_scale=1` pins nothing. Probe:
+  aarch64-only noted, `desktop.txt` label per mode, `xrandr` optional, Mutter restore to the saved scale,
+  `gdk-scale.py` needs python3-gi (VM only). Probe re-run in Docker after the edits (stub 1→2): same result.
+- **Hand-over.** Commits `hvoya-linux..linux/T-044`. No code change, nothing for mac/win. Open: the VM's GPU is
+  wedged (restart it in UTM); possible report to Cockos (notes/41); optional README-Linux line on the workaround
+  (shipped doc, the coordinator's/user's call). Docker container `t044` removed, task lock released, worktree left.
+- **Laptop re-check (x86_64, REAPER 7.86):** (1) start REAPER at 100 %, open a Gneiss and a Sand editor (CLAP and
+  VST3), set Settings > Displays > Scale 200 %: expect REAPER's UI doubled, editors at the old size with stale pixels
+  around (REAPER's); close/reopen the FX window: unchanged; restart REAPER: all correct at 200 %. (2) Quit, run
+  `GDK_SCALE=1 ~/reaper_linux_x86_64/REAPER/reaper` at 100 %, change to 200 %: REAPER and the editors stay at 100 %,
+  clean. (3) Start at 200 %, change to 100 %: REAPER and editors stay at 200 % until a restart.
