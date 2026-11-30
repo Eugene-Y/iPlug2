@@ -1,0 +1,335 @@
+pid=5119 cmd=/opt/REAPER/reaper -nosplash -new 
+--- threads (count name)
+      2 llvmpipe-0
+      2 llvmpipe-1
+      2 llvmpipe-2
+      2 llvmpipe-3
+      2 llvmpipe-4
+      2 llvmpipe-5
+     13 reaper
+      1 reaper/audio_dm
+      5 reaper/livefx
+      6 reaper/mediaafx
+      1 reaper/video
+      2 reaper:disk$0
+--- backtraces
+Thread 40 (Thread 0xfefc4aa77160 (LWP 5133) "reaper/video"):
+#0  0x0000fefc4cdebd90 in clock_nanosleep () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000fefc4cdf60bc in nanosleep () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000fefc4ce1b5b8 in usleep () at /lib/aarch64-linux-gnu/libc.so.6
+#3  0x0000fefc497fff38 in ??? () at /opt/REAPER/Plugins/reaper_video.so
+#4  0x0000fefc4cc6d25c in ??? () at /opt/REAPER/libSwell.so
+#5  0x0000fefc4cdb582c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000fefc4ce1bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 39 (Thread 0xfefc4966f160 (LWP 5134) "reaper/audio_dm"):
+#0  0x0000fefc4cdebd90 in clock_nanosleep () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000fefc4cdf60bc in nanosleep () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000fefc4ce1b5b8 in usleep () at /lib/aarch64-linux-gnu/libc.so.6
+#3  0x0000000000a31268 in ??? ()
+#4  0x0000fefc4cc6d25c in ??? () at /opt/REAPER/libSwell.so
+#5  0x0000fefc4cdb582c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000fefc4ce1bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 38 (Thread 0xfefc48cdf160 (LWP 5135) "reaper/mediaafx"):
+#0  0x0000fefc4cdb1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000fefc4cdb4d20 in pthread_cond_timedwait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000fefc4cc6cc2c in ??? () at /opt/REAPER/libSwell.so
+#3  0x000000000070217c in ??? ()
+#4  0x0000fefc4cc6d25c in ??? () at /opt/REAPER/libSwell.so
+#5  0x0000fefc4cdb582c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000fefc4ce1bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 37 (Thread 0xfefc43fff160 (LWP 5136) "reaper/mediaafx"):
+#0  0x0000fefc4cdb1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000fefc4cdb4d20 in pthread_cond_timedwait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000fefc4cc6cc2c in ??? () at /opt/REAPER/libSwell.so
+#3  0x000000000070217c in ??? ()
+#4  0x0000fefc4cc6d25c in ??? () at /opt/REAPER/libSwell.so
+#5  0x0000fefc4cdb582c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000fefc4ce1bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 36 (Thread 0xfefc437ef160 (LWP 5137) "reaper/mediaafx"):
+#0  0x0000fefc4cdb1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000fefc4cdb4d20 in pthread_cond_timedwait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000fefc4cc6cc2c in ??? () at /opt/REAPER/libSwell.so
+#3  0x000000000070217c in ??? ()
+#4  0x0000fefc4cc6d25c in ??? () at /opt/REAPER/libSwell.so
+#5  0x0000fefc4cdb582c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000fefc4ce1bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 35 (Thread 0xfefc42fdf160 (LWP 5138) "reaper/mediaafx"):
+#0  0x0000fefc4cdb1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000fefc4cdb4d20 in pthread_cond_timedwait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000fefc4cc6cc2c in ??? () at /opt/REAPER/libSwell.so
+#3  0x000000000070217c in ??? ()
+#4  0x0000fefc4cc6d25c in ??? () at /opt/REAPER/libSwell.so
+#5  0x0000fefc4cdb582c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000fefc4ce1bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 34 (Thread 0xfefc427cf160 (LWP 5139) "reaper/mediaafx"):
+#0  0x0000fefc4cdb1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000fefc4cdb4d20 in pthread_cond_timedwait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000fefc4cc6cc2c in ??? () at /opt/REAPER/libSwell.so
+#3  0x000000000070217c in ??? ()
+#4  0x0000fefc4cc6d25c in ??? () at /opt/REAPER/libSwell.so
+#5  0x0000fefc4cdb582c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000fefc4ce1bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 33 (Thread 0xfefc41fbf160 (LWP 5140) "reaper/mediaafx"):
+#0  0x0000fefc4cdb1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000fefc4cdb4d20 in pthread_cond_timedwait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000fefc4cc6cc2c in ??? () at /opt/REAPER/libSwell.so
+#3  0x000000000070217c in ??? ()
+#4  0x0000fefc4cc6d25c in ??? () at /opt/REAPER/libSwell.so
+#5  0x0000fefc4cdb582c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000fefc4ce1bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 32 (Thread 0xfefc417af160 (LWP 5141) "reaper/livefx"):
+#0  0x0000fefc4cdb1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000fefc4cdb4d20 in pthread_cond_timedwait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000fefc4cc6cc2c in ??? () at /opt/REAPER/libSwell.so
+#3  0x0000000000701d2c in ??? ()
+#4  0x0000fefc4cc6d25c in ??? () at /opt/REAPER/libSwell.so
+#5  0x0000fefc4cdb582c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000fefc4ce1bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 31 (Thread 0xfefc40f9f160 (LWP 5142) "reaper/livefx"):
+#0  0x0000fefc4cdb1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000fefc4cdb4d20 in pthread_cond_timedwait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000fefc4cc6cc2c in ??? () at /opt/REAPER/libSwell.so
+#3  0x0000000000701d2c in ??? ()
+#4  0x0000fefc4cc6d25c in ??? () at /opt/REAPER/libSwell.so
+#5  0x0000fefc4cdb582c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000fefc4ce1bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 30 (Thread 0xfefc4078f160 (LWP 5143) "reaper/livefx"):
+#0  0x0000fefc4cdb1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000fefc4cdb4d20 in pthread_cond_timedwait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000fefc4cc6cc2c in ??? () at /opt/REAPER/libSwell.so
+#3  0x0000000000701d2c in ??? ()
+#4  0x0000fefc4cc6d25c in ??? () at /opt/REAPER/libSwell.so
+#5  0x0000fefc4cdb582c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000fefc4ce1bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 29 (Thread 0xfefc3ff7f160 (LWP 5144) "reaper/livefx"):
+#0  0x0000fefc4cdb1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000fefc4cdb4d20 in pthread_cond_timedwait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000fefc4cc6cc2c in ??? () at /opt/REAPER/libSwell.so
+#3  0x0000000000701d2c in ??? ()
+#4  0x0000fefc4cc6d25c in ??? () at /opt/REAPER/libSwell.so
+#5  0x0000fefc4cdb582c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000fefc4ce1bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 28 (Thread 0xfefc3f76f160 (LWP 5145) "reaper/livefx"):
+#0  0x0000fefc4cdb1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000fefc4cdb4d20 in pthread_cond_timedwait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000fefc4cc6cc2c in ??? () at /opt/REAPER/libSwell.so
+#3  0x0000000000701d2c in ??? ()
+#4  0x0000fefc4cc6d25c in ??? () at /opt/REAPER/libSwell.so
+#5  0x0000fefc4cdb582c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000fefc4ce1bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 27 (Thread 0xfefbeffff160 (LWP 7116) "llvmpipe-0"):
+#0  0x0000fefc4cdb1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000fefc4cdb49f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000fefc39f0ed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#3  0x0000fefc3a1b012c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#4  0x0000fefc39f0ebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#5  0x0000fefc4cdb582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000fefc4ce1bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 26 (Thread 0xfefc2cc8f160 (LWP 7117) "llvmpipe-1"):
+#0  0x0000fefc4cdb1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000fefc4cdb49f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000fefc39f0ed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#3  0x0000fefc3a1b012c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#4  0x0000fefc39f0ebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#5  0x0000fefc4cdb582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000fefc4ce1bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 25 (Thread 0xfefc2dcaf160 (LWP 7118) "llvmpipe-2"):
+#0  0x0000fefc4cdb1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000fefc4cdb49f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000fefc39f0ed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#3  0x0000fefc3a1b012c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#4  0x0000fefc39f0ebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#5  0x0000fefc4cdb582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000fefc4ce1bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 24 (Thread 0xfefc2d49f160 (LWP 7119) "llvmpipe-3"):
+#0  0x0000fefc4cdb1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000fefc4cdb49f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000fefc39f0ed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#3  0x0000fefc3a1b012c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#4  0x0000fefc39f0ebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#5  0x0000fefc4cdb582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000fefc4ce1bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 23 (Thread 0xfefc2eccf160 (LWP 7120) "llvmpipe-4"):
+#0  0x0000fefc4cdb1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000fefc4cdb49f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000fefc39f0ed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#3  0x0000fefc3a1b012c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#4  0x0000fefc39f0ebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#5  0x0000fefc4cdb582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000fefc4ce1bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 22 (Thread 0xfefc2e4bf160 (LWP 7121) "llvmpipe-5"):
+#0  0x0000fefc4cdb1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000fefc4cdb49f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000fefc39f0ed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#3  0x0000fefc3a1b012c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#4  0x0000fefc39f0ebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#5  0x0000fefc4cdb582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000fefc4ce1bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 21 (Thread 0xfefc0ffff160 (LWP 7122) "reaper"):
+#0  0x0000fefc4cdb1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000fefc4cdb49f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000fefc39f0ed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#3  0x0000fefc3a1abf9c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#4  0x0000fefc39f0ebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#5  0x0000fefc4cdb582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000fefc4ce1bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 20 (Thread 0xfefc0f7ef160 (LWP 7123) "reaper"):
+#0  0x0000fefc4cdb1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000fefc4cdb49f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000fefc39f0ed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#3  0x0000fefc3a1abf9c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#4  0x0000fefc39f0ebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#5  0x0000fefc4cdb582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000fefc4ce1bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 19 (Thread 0xfefc0efdf160 (LWP 7124) "reaper"):
+#0  0x0000fefc4cdb1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000fefc4cdb49f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000fefc39f0ed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#3  0x0000fefc3a1abf9c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#4  0x0000fefc39f0ebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#5  0x0000fefc4cdb582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000fefc4ce1bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 18 (Thread 0xfefc0e7cf160 (LWP 7125) "reaper"):
+#0  0x0000fefc4cdb1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000fefc4cdb49f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000fefc39f0ed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#3  0x0000fefc3a1abf9c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#4  0x0000fefc39f0ebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#5  0x0000fefc4cdb582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000fefc4ce1bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 17 (Thread 0xfefc0dfbf160 (LWP 7126) "reaper"):
+#0  0x0000fefc4cdb1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000fefc4cdb49f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000fefc39f0ed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#3  0x0000fefc3a1abf9c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#4  0x0000fefc39f0ebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#5  0x0000fefc4cdb582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000fefc4ce1bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 16 (Thread 0xfefc0d7af160 (LWP 7127) "reaper"):
+#0  0x0000fefc4cdb1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000fefc4cdb49f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000fefc39f0ed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#3  0x0000fefc3a1abf9c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#4  0x0000fefc39f0ebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#5  0x0000fefc4cdb582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000fefc4ce1bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 15 (Thread 0xfefc0cf9f160 (LWP 7128) "reaper:disk$0"):
+#0  0x0000fefc4cdb1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000fefc4cdb49f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000fefc39f0ed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#3  0x0000fefc39ee8cdc [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#4  0x0000fefc39f0ebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#5  0x0000fefc4cdb582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000fefc4ce1bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 14 (Thread 0xfefbef7ef160 (LWP 7260) "llvmpipe-0"):
+#0  0x0000fefc4cdb1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000fefc4cdb49f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000fefc39f0ed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#3  0x0000fefc3a1b012c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#4  0x0000fefc39f0ebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#5  0x0000fefc4cdb582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000fefc4ce1bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 13 (Thread 0xfefbeefdf160 (LWP 7261) "llvmpipe-1"):
+#0  0x0000fefc4cdb1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000fefc4cdb49f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000fefc39f0ed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#3  0x0000fefc3a1b012c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#4  0x0000fefc39f0ebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#5  0x0000fefc4cdb582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000fefc4ce1bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 12 (Thread 0xfefbee7cf160 (LWP 7262) "llvmpipe-2"):
+#0  0x0000fefc4cdb1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000fefc4cdb49f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000fefc39f0ed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#3  0x0000fefc3a1b012c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#4  0x0000fefc39f0ebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#5  0x0000fefc4cdb582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000fefc4ce1bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 11 (Thread 0xfefbedfbf160 (LWP 7263) "llvmpipe-3"):
+#0  0x0000fefc4cdb1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000fefc4cdb49f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000fefc39f0ed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#3  0x0000fefc3a1b012c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#4  0x0000fefc39f0ebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#5  0x0000fefc4cdb582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000fefc4ce1bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 10 (Thread 0xfefbed7af160 (LWP 7264) "llvmpipe-4"):
+#0  0x0000fefc4cdb1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000fefc4cdb49f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000fefc39f0ed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#3  0x0000fefc3a1b012c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#4  0x0000fefc39f0ebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#5  0x0000fefc4cdb582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000fefc4ce1bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 9 (Thread 0xfefbecf9f160 (LWP 7265) "llvmpipe-5"):
+#0  0x0000fefc4cdb1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000fefc4cdb49f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000fefc39f0ed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#3  0x0000fefc3a1b012c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#4  0x0000fefc39f0ebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#5  0x0000fefc4cdb582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000fefc4ce1bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 8 (Thread 0xfefbcbfff160 (LWP 7266) "reaper"):
+#0  0x0000fefc4cdb1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000fefc4cdb49f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000fefc39f0ed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#3  0x0000fefc3a1abf9c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#4  0x0000fefc39f0ebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#5  0x0000fefc4cdb582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000fefc4ce1bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 7 (Thread 0xfefbcb7ef160 (LWP 7267) "reaper"):
+#0  0x0000fefc4cdb1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000fefc4cdb49f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000fefc39f0ed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#3  0x0000fefc3a1abf9c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#4  0x0000fefc39f0ebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#5  0x0000fefc4cdb582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000fefc4ce1bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 6 (Thread 0xfefbcafdf160 (LWP 7268) "reaper"):
+#0  0x0000fefc4cdb1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000fefc4cdb49f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000fefc39f0ed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#3  0x0000fefc3a1abf9c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#4  0x0000fefc39f0ebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#5  0x0000fefc4cdb582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000fefc4ce1bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 5 (Thread 0xfefbca7cf160 (LWP 7269) "reaper"):
+#0  0x0000fefc4cdb1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000fefc4cdb49f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000fefc39f0ed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#3  0x0000fefc3a1abf9c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#4  0x0000fefc39f0ebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#5  0x0000fefc4cdb582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000fefc4ce1bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 4 (Thread 0xfefbc9fbf160 (LWP 7270) "reaper"):
+#0  0x0000fefc4cdb1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000fefc4cdb49f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000fefc39f0ed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#3  0x0000fefc3a1abf9c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#4  0x0000fefc39f0ebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#5  0x0000fefc4cdb582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000fefc4ce1bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 3 (Thread 0xfefbc97af160 (LWP 7271) "reaper"):
+#0  0x0000fefc4cdb1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000fefc4cdb49f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000fefc39f0ed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#3  0x0000fefc3a1abf9c [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#4  0x0000fefc39f0ebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#5  0x0000fefc4cdb582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000fefc4ce1bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 2 (Thread 0xfefbc8f9f160 (LWP 7272) "reaper:disk$0"):
+#0  0x0000fefc4cdb1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000fefc4cdb49f0 in pthread_cond_wait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000fefc39f0ed20 in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#3  0x0000fefc39ee8cdc [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#4  0x0000fefc39f0ebe0 [PAC] in ??? () at /lib/aarch64-linux-gnu/libgallium-25.2.8-0ubuntu0.24.04.4.so
+#5  0x0000fefc4cdb582c [PAC] in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000fefc4ce1bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 1 (Thread 0xfefc4d42b460 (LWP 5119) "reaper"):
+#0  0x0000fefc4cdebd90 in clock_nanosleep () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000fefc4cdf60bc in nanosleep () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000fefc4ce1b5b8 in usleep () at /lib/aarch64-linux-gnu/libc.so.6
+#3  0x000000000040b698 in ??? ()
+#4  0x0000fefc4cd584c4 in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#5  0x0000fefc4cd58598 in __libc_start_main () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000000000418ee8 in _start ()

@@ -100,6 +100,15 @@ if(NOT TARGET iPlug2::IGraphics)
   target_link_libraries(iPlug2::IGraphics INTERFACE iPlug2::IPlug)
 endif()
 
+# On Linux, NanoVG text goes through the system FreeType (light hinting), crisper than stb_truetype.
+function(iplug_nanovg_text_backend target)
+  if(UNIX AND NOT APPLE AND NOT EMSCRIPTEN)
+    find_package(Freetype REQUIRED)
+    target_compile_definitions(${target} INTERFACE FONS_USE_FREETYPE)
+    target_link_libraries(${target} INTERFACE Freetype::Freetype)
+  endif()
+endfunction()
+
 # NanoVG OpenGL object library (macOS only)
 # Compiles IGraphicsNanoVG_src.m which includes nanovg.c
 # Shared by GL2 and GL3 targets on macOS
@@ -185,6 +194,8 @@ if(NOT TARGET iPlug2::IGraphics::NanoVG)
     )
   endif()
 
+  iplug_nanovg_text_backend(iPlug2::IGraphics::NanoVG)
+
   target_link_libraries(iPlug2::IGraphics::NanoVG INTERFACE iPlug2::IGraphics)
 endif()
 
@@ -236,6 +247,8 @@ if(NOT TARGET iPlug2::IGraphics::NanoVG::GL3)
       "-framework OpenGL"
     )
   endif()
+
+  iplug_nanovg_text_backend(iPlug2::IGraphics::NanoVG::GL3)
 
   target_link_libraries(iPlug2::IGraphics::NanoVG::GL3 INTERFACE iPlug2::IGraphics)
 endif()

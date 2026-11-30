@@ -1,0 +1,8 @@
+== old
+==14==ERROR: AddressSanitizer: heap-use-after-free on address 0x51b00000160a at pc 0xb9d33d7d1d10 bp 0xfffffc340d90 sp 0xfffffc340d80
+SUMMARY: AddressSanitizer: heap-use-after-free /private/tmp/claude-501/-Volumes-Storage-code-hvoya-Gneiss/5b753e5b-d107-4b25-96a3-d3c77a0c09ee/scratchpad/t045/p3/src-old/fontstash.h:197 in fons__tt_getPixelHeightScale
+== new
+a: 53.0, b: 68.0
+after deleting a, b at a new size: 147.0
+done
+== new, full output: exit 0, no AddressSanitizer or LeakSanitizer report (faces freed with their fonts)

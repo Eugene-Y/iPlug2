@@ -171,7 +171,7 @@ check_binary() {  # file kind report
   esac
   [ -z "$bad" ] || { echo "$f exports more than its entry points: $bad" >&2; ok=1; }
   if [ "$kind" != app ] && [ "$kind" != helper ]; then
-    bad="$(needed "$f" | grep -vxE 'libX11\.so\.6|libc\.so\.6|libm\.so\.6|ld-linux.*\.so\.[0-9]+' || true)"
+    bad="$(needed "$f" | grep -vxE 'libX11\.so\.6|libfreetype\.so\.6|libc\.so\.6|libm\.so\.6|ld-linux.*\.so\.[0-9]+' || true)"
     [ -z "$bad" ] || { echo "$f needs libraries a plug-in must not: $bad" >&2; ok=1; }
   fi
   return $ok
@@ -419,7 +419,8 @@ Requirements
   - A 64-bit $ARCH Linux with glibc $floor or newer (Ubuntu 22.04, Debian 12,
     Fedora 36 and later).
   - An X11 session (Wayland desktops run it through XWayland).
-  - libX11, and an OpenGL 2.1 driver (libGL.so.1, from Mesa or your GPU vendor).
+  - libX11, FreeType (libfreetype.so.6), and an OpenGL 2.1 driver (libGL.so.1, from Mesa
+    or your GPU vendor).
   - Optional: libfontconfig (fonts in menus), libXcursor (themed cursors), and zenity,
     kdialog or xdg-desktop-portal for file dialogs.
 EOF
