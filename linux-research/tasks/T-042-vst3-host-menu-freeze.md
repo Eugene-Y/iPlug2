@@ -260,3 +260,48 @@ Findings:
 Symptom 3 (Alt+F4) is convincing: REAPER's own mixer menu behaves identically under Mutter, and T-040's path is
 re-checked (above). Laptop steps 1, 3 and 4 are right; add R1's check to step 3 (quick right-clicks on the larger
 editor while the project plays).
+
+## Review round 2
+Same reviewer, commits ae88b1c04 + d436b5b61. **Verdict: approve.** R1 is fixed, and R2–R7 are addressed; no
+major or minor finding left. Outputs are in `evidence/t042/review-r2/`. Container `t042r` was removed afterwards;
+the VM was not used.
+
+Code:
+- **R1, settle.** The mechanism is confirmed in SWELL's source. `TrackPopupMenu` sets
+  `swell_ignore_focus_oswindow_until = GetTickCount()+500` (`swell-menu-generic.cpp`). `swell-generic-gdk.cpp`
+  ignores a focus-in on the owner window only until then; a later one sets `SWELL_focused_oswindow`, and the
+  menu's focus check closes the menu. So heavy ticks that delay GDK's handling of the click's focus-in past 500 ms
+  close it.
+  - Counting 750 ms from the first callback, i.e. from the nested loop's first iteration, which comes after
+    `TrackPopupMenu` set the grace, leaves a margin over the grace.
+  - The callbacks before the settle do no work.
+  - The lambda's `&nestedLoopSince` is declared before the timeout, so it outlives it.
+- **R2.** The timeout starts only on a host-driven loop. A foreign-thread callback returns TRUE and writes nothing;
+  it still reads `mThread`, which is immutable while the source exists — acceptable.
+- **R3/R4/R5** comments and Fix wording are now accurate; the spin case is listed under Open.
+- **R6** laptop steps: both products, and "right after opening" vs "on automation". **R7:**
+  `load-escape-compare.sh` is committed, and its header holds the recipe for the repeating variant.
+- My Debug rebuild of IPlugControls VST3+CLAP from the final tree (`build/t042r-ctl`) passes with no warnings from
+  the changed files.
+
+Re-run:
+- **Loaded comparison** (`load-escape-compare.sh`, LOAD=8, before/after alternated, 4 runs each, `review-r2/load8`):
+  - before: 31 menus opened, 2 runs ended in a missed menu (round 3, round 10);
+  - after: 27 menus opened, 2 runs ended in a missed menu (round 1, round 7);
+  - in round 1 the after build had missed a menu early in every run (5/5).
+  - The after-1 miss had REAPER's evaluation "About" nag still on screen (`after-1/round1.png`), so it is a harness
+    artifact.
+  - "REAPER DEAD" in some of these RESULT files, including runs that completed 10/10 (before-4, after-4), comes from
+    the harness's pid check under load, not from a crash.
+  - Today the before build also misses menus under this load, unlike my round-1 20/20. That agrees with the author's
+    `load-r2`: under heavy load REAPER drops some menus by itself, and the after build now does so at the same rate.
+- **Focus trace** under 8 busy loops (`review-r1/probes/menu-open-trace.sh`, `review-r2/trace-load-after`): 8/8
+  menus opened, and the X focus went to the menu in every round. In round 1, the same trace closed menus within
+  0.3–0.9 s.
+- **`menu-freeze.sh` env**, final IPlugControls without load: the menu stays open 4 s, 12834/24972 changed pixels
+  under it (f02 opened: menu shown, controls moved), and Escape closes it.
+- **T-040 `defer-close.sh`** with ASan Sand (`build/t042-sand-asan`): REAPER alive, editor reopens, no ASan report.
+  That build's .so is dated 9 minutes before the code commit; per the author it was built from the final code.
+
+Note, no change requested: the VM after-run that missed its very first right-click (`vm-after-escape-sand`) is a
+single event, and with the settle we do no work in that window. Laptop step 3 covers it.
