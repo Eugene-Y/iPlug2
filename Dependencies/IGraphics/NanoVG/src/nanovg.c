@@ -2368,11 +2368,21 @@ void nvgFontFace(NVGcontext* ctx, const char* font)
 	state->fontId = fonsGetFontByName(ctx->fs, font);
 }
 
-// Unquantized: a scale rounded to 0.01 resamples every glyph off the pixel grid (fontstash already keys
-// glyph sizes at 0.1 px).
+static float nvg__quantize(float a, float d)
+{
+	return ((int)(a / d + 0.5f)) * d;
+}
+
+// Without rotation or skew the scale is exact, so text can be drawn on whole device pixels (nvgText). A rotated
+// or skewed scale keeps its rounding to 0.01: its average comes out a float step below 1 at e.g. 45 degrees, and
+// fontstash truncates the size it keys glyphs by.
 static float nvg__getFontScale(NVGstate* state)
 {
-	return nvg__minf(nvg__getAverageScale(state->xform), 4.0f);
+	const float* t = state->xform;
+	float scale = nvg__getAverageScale(t);
+	if (t[1] != 0.0f || t[2] != 0.0f)
+		scale = nvg__quantize(scale, 0.01f);
+	return nvg__minf(scale, 4.0f);
 }
 
 // Scale and translation only, at the font scale: fontstash's whole-pixel quads can then be used as device
