@@ -408,6 +408,11 @@ struct IGraphicsLinux::Impl
 #ifdef IGRAPHICS_SKIA
   GC mPutImageGC = nullptr; // raster frames and the tooltip
 #endif
+#ifdef IGRAPHICS_CPU
+  // The window has no background: after an Expose the whole surface is copied, or the parts no control draws would
+  // keep showing whatever the server left there.
+  bool mWholeFrameDue = true;
+#endif
   bool mViewInitialized = false;
   bool mMenuFontLoaded = false; // into this view's drawing context
   bool mMapped = false;
@@ -638,13 +643,14 @@ void* IGraphicsLinux::OpenWindow(void* pParent)
   attributes.event_mask = kWindowEventMask;
   // The GL visual may differ from the parent's; without an explicit border pixel that is a BadMatch.
   attributes.border_pixel = 0;
-  attributes.background_pixel = BlackPixel(pDisplay, screen);
+  // No background: the X server would fill the window with it at every resize, and that shows until the next frame.
+  attributes.background_pixmap = None;
 
   w.mWindowW = std::max(1, static_cast<int>(WindowWidth() * GetScreenScale()));
   w.mWindowH = std::max(1, static_cast<int>(WindowHeight() * GetScreenScale()));
   w.mWindow = XCreateWindow(pDisplay, w.mParent ? w.mParent : root, 0, 0, w.mWindowW, w.mWindowH, 0,
                             pVisual->depth, InputOutput, pVisual->visual,
-                            CWColormap | CWEventMask | CWBorderPixel | CWBackPixel, &attributes);
+                            CWColormap | CWEventMask | CWBorderPixel | CWBackPixmap, &attributes);
 
   w.mWindowAlive = w.mWindow != 0;
   w.mXEmbed = XInternAtom(pDisplay, "_XEMBED", False);
@@ -994,7 +1000,8 @@ void IGraphicsLinux::DrawDirtyControls()
   SkPixmap frame;
   if (static_cast<SkCanvas*>(GetDrawContext())->peekPixels(&frame))
   {
-    const SkIRect drawn = DevicePixelsCovering(rects.Bounds(), GetBackingPixelScale());
+    const SkIRect drawn = w.mWholeFrameDue ? frame.bounds() : DevicePixelsCovering(rects.Bounds(), GetBackingPixelScale());
+    w.mWholeFrameDue = false;
     PutSkiaPixels(w.mDisplay, w.mWindow, w.mPutImageGC, w.mVisual, w.mDepth, frame, drawn);
     XFlush(w.mDisplay);
   }
@@ -1050,7 +1057,12 @@ void IGraphicsLinux::HandleXEvent(const XEvent& event)
   {
     case Expose:
       if (event.xexpose.window == w.mWindow && event.xexpose.count == 0)
+      {
+#ifdef IGRAPHICS_CPU
+        w.mWholeFrameDue = true;
+#endif
         SetAllControlsDirty();
+      }
       break;
     case MapNotify:
       if (event.xmap.window == w.mWindow)
