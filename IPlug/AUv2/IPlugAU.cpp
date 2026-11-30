@@ -2009,8 +2009,9 @@ void IPlugAU::InformListeners(AudioUnitPropertyID propID, AudioUnitScope scope)
 void IPlugAU::SetLatency(int samples)
 {
   TRACE
-  InformListeners(kAudioUnitProperty_Latency, kAudioUnitScope_Global);
+  // Stored first: a listener may read kAudioUnitProperty_Latency from inside the notification.
   IPlugProcessor::SetLatency(samples);
+  InformListeners(kAudioUnitProperty_Latency, kAudioUnitScope_Global);
 }
 
 bool IPlugAU::SendMidiMsg(const IMidiMsg& msg)
