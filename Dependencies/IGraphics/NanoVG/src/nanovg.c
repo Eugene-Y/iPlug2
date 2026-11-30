@@ -2379,7 +2379,7 @@ static float nvg__quantize(float a, float d)
 static float nvg__getFontScale(NVGstate* state)
 {
 	const float* t = state->xform;
-	float scale = nvg__getAverageScale(t);
+	float scale = nvg__getAverageScale(state->xform);
 	if (t[1] != 0.0f || t[2] != 0.0f)
 		scale = nvg__quantize(scale, 0.01f);
 	return nvg__minf(scale, 4.0f);
