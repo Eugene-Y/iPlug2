@@ -180,7 +180,8 @@ glxinfo -B; echo "$XDG_SESSION_TYPE"
   `~/.local/lib/Gneiss/Gneiss`. Typing just `Gneiss` may not work in the live session: Ubuntu adds `~/.local/bin` to
   `PATH` only at login, and only if it existed then. Its settings: `~/.config/<Name>/settings.ini`; the products'
   own user data: `~/.local/share/<Name>` (the installer never touches either).
-- Requirements as the README states them: glibc 2.35+, X11 or XWayland, libX11 and an OpenGL 2.1 `libGL.so.1`;
+- Requirements as the README states them: glibc 2.35+, X11 or XWayland, libX11, `libfreetype.so.6` (since T-045) and
+  an OpenGL 2.1 `libGL.so.1`;
   optional libfontconfig, libXcursor, zenity/kdialog/xdg-desktop-portal for file dialogs; the standalone also GTK 3,
   ALSA and PulseAudio client libraries, and JACK's only if JACK should be offered. Ubuntu desktop has all of them but
   libjack.so.0, which a default 24.04 install lacks (the report script lists them). Builds before T-041 linked

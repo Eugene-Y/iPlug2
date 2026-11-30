@@ -185,6 +185,13 @@ if(NOT TARGET iPlug2::IGraphics::NanoVG)
     )
   endif()
 
+  if(UNIX AND NOT APPLE AND NOT EMSCRIPTEN)
+    # The system FreeType rasterizes text with light hinting, crisper than stb_truetype.
+    find_package(Freetype REQUIRED)
+    target_compile_definitions(iPlug2::IGraphics::NanoVG INTERFACE FONS_USE_FREETYPE)
+    target_link_libraries(iPlug2::IGraphics::NanoVG INTERFACE Freetype::Freetype)
+  endif()
+
   target_link_libraries(iPlug2::IGraphics::NanoVG INTERFACE iPlug2::IGraphics)
 endif()
 
@@ -235,6 +242,13 @@ if(NOT TARGET iPlug2::IGraphics::NanoVG::GL3)
     target_link_libraries(iPlug2::IGraphics::NanoVG::GL3 INTERFACE
       "-framework OpenGL"
     )
+  endif()
+
+  if(UNIX AND NOT APPLE AND NOT EMSCRIPTEN)
+    # The system FreeType rasterizes text with light hinting, crisper than stb_truetype.
+    find_package(Freetype REQUIRED)
+    target_compile_definitions(iPlug2::IGraphics::NanoVG::GL3 INTERFACE FONS_USE_FREETYPE)
+    target_link_libraries(iPlug2::IGraphics::NanoVG::GL3 INTERFACE Freetype::Freetype)
   endif()
 
   target_link_libraries(iPlug2::IGraphics::NanoVG::GL3 INTERFACE iPlug2::IGraphics)

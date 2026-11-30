@@ -11,6 +11,8 @@ Stillwell Audio's Linux work, and was completed in this fork. Report Linux probl
 The renderer is NanoVG GL2 by default (`IGRAPHICS_RENDERER=GL2`, as on Windows), which runs on any GL 2.1 driver.
 `IGRAPHICS_RENDERER=GL3` asks for an OpenGL 3.2 core context; where the driver has none (old or virtual GPUs, e.g. a
 VM's virgl driver), the editor does not open and the plug-in prints `no OpenGL 3.2 core context` on stderr.
+NanoVG text is rasterized by the system FreeType (`libfreetype.so.6`, light hinting) on Linux; macOS and Windows builds
+use stb_truetype by default.
 
 Skia (`-DIGRAPHICS_BACKEND=SKIA`) renders with `GL3`, its default on Linux, or `CPU`; as on macOS, it has no GL2
 renderer. The presets set `IGRAPHICS_RENDERER=GL2`, so pass `-DIGRAPHICS_RENDERER=GL3` or `CPU` with them. `CPU`
@@ -181,7 +183,7 @@ builds Release CLAP, VST3 and APP and writes to `<project>/build-linux/dist/`:
   arguments, e.g. `--variant lite:-DMY_PLUGIN_LITE=1`.
 - **glibc**: binaries need the build machine's glibc or newer. Build on Ubuntu 22.04 (glibc 2.35: Ubuntu 22.04,
   Debian 12, Fedora 36 and later). The script refuses binaries above `--glibc-max` (2.35), libstdc++ imports,
-  extra exports, and plug-in dependencies beyond libX11 and libc. 22.04's GCC 11 lacks C++20 `<format>`; use
+  extra exports, and plug-in dependencies beyond libX11, libfreetype and libc. 22.04's GCC 11 lacks C++20 `<format>`; use
   `gcc-13` from the `ubuntu-toolchain-r/test` PPA (the script picks `gcc-13` when it is installed).
 - **On macOS** (or for the other architecture) the script runs itself in Docker, by default
   `iplug2-linux:22.04-gcc13` and `…-amd64` for x86_64 (`linux-research/docker/README.md`; colima with Rosetta
@@ -285,7 +287,7 @@ navigation and download callbacks, `Resize()`.
 host's own toolkit and main loop). So each open web view starts a small program, `iplug2-webview-helper`, which
 runs WebKitGTK and puts its window into the plug-in's (XEmbed). The plug-in talks to it over a socket; both its
 end and the editor's X events run on the host's main thread, like the rest of the editor. The plug-in itself links
-no GTK or WebKit library (its NEEDED list stays libX11 and libc).
+no GTK or WebKit library (its NEEDED list stays libX11, libfreetype and libc).
 
 - **Where it lives:** in the module's resource folder, beside the web UI's `web/` folder: `<Name>.resources/` next
   to a `.clap` or the standalone, `Contents/Resources/` in a `.vst3`, `<stem>.resources/` next to a REAPER

@@ -45,7 +45,7 @@ report() {
   have pactl && pactl info 2>/dev/null | grep -E '^(Server Name|Server Version|Default Sample Specification):'
 
   section Libraries
-  for l in libX11.so.6 libGL.so.1 libXext.so.6 libfontconfig.so.1 libXcursor.so.1 libdbus-1.so.3 \
+  for l in libX11.so.6 libfreetype.so.6 libGL.so.1 libXext.so.6 libfontconfig.so.1 libXcursor.so.1 libdbus-1.so.3 \
            libgtk-3.so.0 libasound.so.2 libpulse.so.0 libjack.so.0; do show "$l" "$(lib "$l")"; done
   for p in zenity kdialog; do show "$p" "$(have "$p" && echo found || echo missing)"; done
   show xdg-desktop-portal "$(pgrep -f xdg-desktop-portal >/dev/null 2>&1 && echo running || echo 'not running')"
