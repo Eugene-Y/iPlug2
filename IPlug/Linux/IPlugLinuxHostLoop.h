@@ -54,6 +54,7 @@ struct HostLoopEntry
   bool mInCallback = false;
   bool mRemoved = false;
   unsigned mCalls = 0;
+  uint64_t mLastRunMs = 0;
 };
 
 /** Delivers callbacks for a HostLoop's entries by calling HostLoop::Dispatch() with the handle it set. */
@@ -110,6 +111,10 @@ public:
   /** Backends only. Runs the callback of the entry registered under handle; ignores stale handles. */
   void Dispatch(bool isFd, uintptr_t handle, int fdFlags = 0);
 
+  /** For a nested loop of the host's that does not service the backend (a modal menu): runs each registered timer
+   * whose interval has passed since it last ran, on the calling thread. Fd watches wait. Host-driven backends only. */
+  void RunOverdueTimers();
+
   const char* GetOwnerName() const { return mOwnerName; }
 
   /** A format wrapper (so far VST3) holds it during the calls the host makes on its main thread. The fallback thread
@@ -122,6 +127,7 @@ public:
 private:
   int Add(HostLoopEntry* pEntry);
   HostLoopEntry* Find(int id) const;
+  void Run(HostLoopEntry* pEntry, int fdFlags);
 
   // Held across each callback, so RemoveTimer, SetBackend and ~HostLoop return only after a callback running
   // on the fallback thread has finished: after that the caller may destroy what the callback uses.

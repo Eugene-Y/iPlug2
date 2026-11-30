@@ -14,6 +14,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <memory>
+#include <optional>
 #include <dlfcn.h>
 #include <string>
 #include <utility>
@@ -26,6 +27,7 @@
 #include "IPopupMenuControl.h"
 #include "ITextEntryControl.h"
 #include "Linux/IPlugLinuxDBus.h" // before Xlib, whose Bool macro would rename linux_dbus::Bool
+#include "Linux/IPlugLinuxHostGLibTimeout.h"
 #include "Linux/IPlugLinuxHostLoop.h"
 #include "Linux/IPlugLinuxOpen.h"
 
@@ -441,8 +443,10 @@ struct IGraphicsLinux::Impl
   int mParentH = 0;
 
   HostLoop* mLoop = nullptr;
+  uint32_t mFrameMs = 16;
   int mTimerId = 0;
   int mFdId = 0;
+  bool mInMouseDown = false;
   // Shared with the callbacks on the stack: an event handler can make the host close the editor (and so
   // delete this object) synchronously; the callback checks the flag before touching the editor again.
   std::shared_ptr<bool> mOpen;
@@ -761,8 +765,8 @@ void* IGraphicsLinux::OpenWindow(void* pParent)
   w.mLoop = pLoop;
   w.mFdId = w.mLoop->AddFd(ConnectionNumber(pDisplay), HostLoop::kFdRead,
                            [this](int, int flags) { OnXConnectionReadable(flags); });
-  const uint32_t frameMs = static_cast<uint32_t>(std::max(1, 1000 / std::max(1, FPS())));
-  w.mTimerId = w.mLoop->AddTimer(frameMs, [this]() { OnDisplayTimer(); });
+  w.mFrameMs = static_cast<uint32_t>(std::max(1, 1000 / std::max(1, FPS())));
+  w.mTimerId = w.mLoop->AddTimer(w.mFrameMs, [this]() { OnDisplayTimer(); });
   w.mDialogs = std::make_unique<LinuxDialogs>(*w.mLoop);
   w.mOpenedW = w.mWindowW;
   w.mOpenedH = w.mWindowH;
@@ -916,6 +920,11 @@ void IGraphicsLinux::OnXConnectionReadable(int flags)
 
 void IGraphicsLinux::OnDisplayTimer()
 {
+  if (mImpl->mInMouseDown)
+  {
+    DrawDirtyControls();
+    return;
+  }
   if (!ProcessXEvents())
     return;
   mImpl->mFileDrop.Idle();
@@ -944,6 +953,15 @@ void IGraphicsLinux::OnDisplayTimer()
     ShowDueTooltip();
 }
 
+void IGraphicsLinux::OnNestedHostLoopTick()
+{
+  const std::shared_ptr<bool> open = mImpl->mOpen;
+  mImpl->mLoop->RunOverdueTimers();
+  // Also when the display timer is the callback the mouse-down came from: that one does not run again until it returns.
+  if (*open)
+    DrawDirtyControls();
+}
+
 bool IGraphicsLinux::ProcessXEvents()
 {
   const std::shared_ptr<bool> open = mImpl->mOpen;
@@ -952,6 +970,13 @@ bool IGraphicsLinux::ProcessXEvents()
 
   Display* pDisplay = mImpl->mDisplay;
   ScopedXErrorTrap trap(pDisplay);
+  if (mImpl->mInMouseDown)
+  {
+    // Moves what the socket holds into Xlib's queue (Xlib reads only while that queue is empty, so a host polling our
+    // fd may still find it readable); the drain around the mouse-down handles the events after it returns.
+    XEventsQueued(pDisplay, QueuedAfterReading);
+    return *open;
+  }
   while (*open && XPending(pDisplay) > 0)
   {
     XEvent event;
@@ -1189,10 +1214,34 @@ void IGraphicsLinux::HandleButton(const XEvent& event)
     w.mCursorX = x;
     w.mCursorY = y;
 
+    // A host may run a modal loop inside the mouse-down that does not service the run loop it gave us (our timers,
+    // our X connection): REAPER's VST3 parameter menu iterates only GLib's default context and SWELL's timers. Until
+    // it returns, a GLib timeout runs our timers, and the editor gets frames but no input or focus changes: we are
+    // still inside the mouse-down, and taking the focus would close such a menu.
+    // Ticks start only once such a menu has settled: SWELL ignores the focus the click gave the host's window only
+    // for 500 ms after the menu opens, and slow frames that delay those focus events past it close the menu. The
+    // first callback comes with the nested loop's first iteration, i.e. about when the menu opened.
+    static constexpr auto kNestedLoopSettle = std::chrono::milliseconds(750);
+    const std::shared_ptr<bool> open = w.mOpen;
+    std::optional<std::chrono::steady_clock::time_point> nestedLoopSince;
+    HostGLibTimeout nestedLoopTimeout;
+    if (w.mLoop->IsHostDriven())
+    {
+      nestedLoopTimeout.Start(w.mFrameMs, [this, open, &nestedLoopSince]() {
+        const auto now = std::chrono::steady_clock::now();
+        if (!nestedLoopSince)
+          nestedLoopSince = now;
+        if (now - *nestedLoopSince >= kNestedLoopSettle && *open)
+          OnNestedHostLoopTick();
+      });
+    }
+    w.mInMouseDown = true;
     if (isDoubleClick)
       OnMouseDblClick(x, y, info.ms);
     else
       OnMouseDown({ info });
+    if (*open)
+      w.mInMouseDown = false;
   }
   else if (buttonMask)
   {
