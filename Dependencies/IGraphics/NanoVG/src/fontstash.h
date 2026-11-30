@@ -157,22 +157,26 @@ struct FONSttFontImpl {
 };
 typedef struct FONSttFontImpl FONSttFontImpl;
 
+// One library for every context in the module (each editor has its own context): deleting one context must
+// not free the faces of another.
 static FT_Library ftLibrary;
+static int ftLibraryUsers;
 
 int fons__tt_init(FONScontext *context)
 {
-	FT_Error ftError;
 	FONS_NOTUSED(context);
-	ftError = FT_Init_FreeType(&ftLibrary);
-	return ftError == 0;
+	if (ftLibraryUsers == 0 && FT_Init_FreeType(&ftLibrary) != 0)
+		return 0;
+	++ftLibraryUsers;
+	return 1;
 }
 
 int fons__tt_done(FONScontext *context)
 {
-	FT_Error ftError;
 	FONS_NOTUSED(context);
-	ftError = FT_Done_FreeType(ftLibrary);
-	return ftError == 0;
+	if (--ftLibraryUsers > 0)
+		return 1;
+	return FT_Done_FreeType(ftLibrary) == 0;
 }
 
 int fons__tt_loadFont(FONScontext *context, FONSttFontImpl *font, unsigned char *data, int dataSize, int faceIdx)
@@ -183,6 +187,11 @@ int fons__tt_loadFont(FONScontext *context, FONSttFontImpl *font, unsigned char 
 	//font->font.userdata = stash;
 	ftError = FT_New_Memory_Face(ftLibrary, (const FT_Byte*)data, dataSize, faceIdx, &font->font);
 	return ftError == 0;
+}
+
+void fons__tt_freeFont(FONSttFontImpl *font)
+{
+	FT_Done_Face(font->font);
 }
 
 void fons__tt_getFontVMetrics(FONSttFontImpl *font, int *ascent, int *descent, int *lineGap)
@@ -208,11 +217,21 @@ int fons__tt_buildGlyphBitmap(FONSttFontImpl *font, int glyph, float size, float
 	FT_Error ftError;
 	FT_GlyphSlot ftGlyph;
 	FT_Fixed advFixed;
-	FONS_NOTUSED(scale);
+	FT_Size_RequestRec sizeRequest;
+	FONS_NOTUSED(size);
 
-	ftError = FT_Set_Pixel_Sizes(font->font, 0, (FT_UInt)(size * (float)font->font->units_per_EM / (float)(font->font->ascender - font->font->descender)));
+	// The caller uses these even when this fails: a glyph that cannot be loaded stays empty.
+	*advance = *lsb = *x0 = *y0 = *x1 = *y1 = 0;
+
+	// Rasterize at the exact scale the advances and vertical metrics use; a whole-pixel ppem would draw
+	// the glyphs up to a pixel smaller than the spacing laid out for them.
+	sizeRequest.type = FT_SIZE_REQUEST_TYPE_SCALES;
+	sizeRequest.width = sizeRequest.height = (FT_Long)(scale * 64.0f * 65536.0f + 0.5f);
+	sizeRequest.horiResolution = sizeRequest.vertResolution = 0;
+	ftError = FT_Request_Size(font->font, &sizeRequest);
 	if (ftError) return 0;
-	ftError = FT_Load_Glyph(font->font, glyph, FT_LOAD_RENDER | FT_LOAD_FORCE_AUTOHINT | FT_LOAD_TARGET_LIGHT);
+	// No embedded bitmaps: they exist only at whole ppems and may be 1-bit, the atlas takes 8-bit coverage.
+	ftError = FT_Load_Glyph(font->font, glyph, FT_LOAD_RENDER | FT_LOAD_NO_BITMAP | FT_LOAD_FORCE_AUTOHINT | FT_LOAD_TARGET_LIGHT);
 	if (ftError) return 0;
 	ftError = FT_Get_Advance(font->font, glyph, FT_LOAD_NO_SCALE, &advFixed);
 	if (ftError) return 0;
@@ -230,17 +249,16 @@ void fons__tt_renderGlyphBitmap(FONSttFontImpl *font, unsigned char *output, int
 								float scaleX, float scaleY, int glyph)
 {
 	FT_GlyphSlot ftGlyph = font->font->glyph;
-	int ftGlyphOffset = 0;
 	int x, y;
-	FONS_NOTUSED(outWidth);
-	FONS_NOTUSED(outHeight);
 	FONS_NOTUSED(scaleX);
 	FONS_NOTUSED(scaleY);
 	FONS_NOTUSED(glyph);	// glyph has already been loaded by fons__tt_buildGlyphBitmap
 
-	for ( y = 0; y < ftGlyph->bitmap.rows; y++ ) {
-		for ( x = 0; x < ftGlyph->bitmap.width; x++ ) {
-			output[(y * outStride) + x] = ftGlyph->bitmap.buffer[ftGlyphOffset++];
+	// The out size, not the slot's: after a failed build the slot still holds the previous glyph.
+	for ( y = 0; y < outHeight; y++ ) {
+		const unsigned char* row = ftGlyph->bitmap.buffer + y * ftGlyph->bitmap.pitch;
+		for ( x = 0; x < outWidth; x++ ) {
+			output[(y * outStride) + x] = row[x];
 		}
 	}
 }
@@ -248,8 +266,10 @@ void fons__tt_renderGlyphBitmap(FONSttFontImpl *font, unsigned char *output, int
 int fons__tt_getGlyphKernAdvance(FONSttFontImpl *font, int glyph1, int glyph2)
 {
 	FT_Vector ftKerning;
-	FT_Get_Kerning(font->font, glyph1, glyph2, FT_KERNING_DEFAULT, &ftKerning);
-	return (int)((ftKerning.x + 32) >> 6);  // Round up and convert to integer
+	// In font units, as the caller scales it (and as stb_truetype returns it).
+	if (FT_Get_Kerning(font->font, glyph1, glyph2, FT_KERNING_UNSCALED, &ftKerning) != 0)
+		return 0;
+	return (int)ftKerning.x;
 }
 
 #else
@@ -291,6 +311,11 @@ int fons__tt_loadFont(FONScontext *context, FONSttFontImpl *font, unsigned char 
 	font->font.userdata = context;
 	stbError = stbtt_InitFont(&font->font, data, offset);
 	return stbError;
+}
+
+void fons__tt_freeFont(FONSttFontImpl *font)
+{
+	FONS_NOTUSED(font);
 }
 
 void fons__tt_getFontVMetrics(FONSttFontImpl *font, int *ascent, int *descent, int *lineGap)
@@ -863,6 +888,7 @@ void fonsClearState(FONScontext* stash)
 static void fons__freeFont(FONSfont* font)
 {
 	if (font == NULL) return;
+	fons__tt_freeFont(&font->font);
 	if (font->glyphs) free(font->glyphs);
 	if (font->freeData && font->data) free(font->data);
 	free(font);
