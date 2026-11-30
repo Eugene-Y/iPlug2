@@ -18,7 +18,7 @@ cc -O1 -w -DFONS_USE_FREETYPE $FT_CFLAGS -I"$OUT/src-old" "$HERE/textprobe.c" $F
 cc -O1 -w -DFONS_USE_FREETYPE $FT_CFLAGS -I"$NEW" "$HERE/textprobe.c" $FT_LIBS -lm -o "$OUT/bin/new-ft"
 for font in "$@"; do
   fn="$(basename "$font" .ttf)"
-  for cfg in "1 1 0" "1 2 0" "1 1.5 0" "2 1 0" "1.137 1 0" "1.137 2 0" "1.25 1 0" "0.87 1 0" "1 1 0.3" "1.137 1 0.3"; do
+  for cfg in "1 1 0" "1 2 0" "1 1.5 0" "2 1 0" "1.137 1 0" "1.137 2 0" "1.25 1 0" "0.87 1 0" "1 1 0.3" "1 1 0.7853982" "1 1 1.0" "1.137 1 0.3"; do
     set -- $cfg
     tag="$fn-s$1-d$2-r$3"
     for v in old-stb new-stb old-ft new-ft; do

@@ -27,17 +27,20 @@ stb_truetype: grayscale AA, no hinting.
   while advances used the exact scale: RobotoMono 14 px → ppem 10.62 used as 10 (glyphs 5.8 % small, gaps wide).
 
 ## Fix (commits)
-1. `93d26f4ae` **NanoVG (shared):** `nvg__getFontScale` returns the transform's scale unrounded (still capped at 4),
-   for drawing and measuring alike (`nvgTextBounds`, `nvgTextMetrics`, `nvgTextBreakLines`,
-   `nvgTextGlyphPositions` all use it). In `nvgText`, when the transform is scale + translate with equal x/y scale
+1. `93d26f4ae` + `978944790` (review R1-1) **NanoVG (shared; cherry-pick both):** for a transform without rotation
+   or skew, `nvg__getFontScale` returns the transform's scale unrounded (still capped at 4); a rotated or skewed
+   transform keeps the 0.01 rounding (its float average scale is a step below 1 at e.g. 45°, and fontstash truncates
+   the glyph size key, so 14 px became 13.9 px without it). Drawing and measuring use the same function
+   (`nvgTextBounds`, `nvgTextMetrics`, `nvgTextBreakLines`, `nvgTextGlyphPositions`). In `nvgText`, when the transform is scale + translate with equal x/y scale
    equal to the font scale (`nvg__textOnPixelGrid`), the text origin is transformed to device pixels and fontstash's
    quads (whole pixels: it truncates positions and rounds advances) are used as device pixels, divided only by the
    device pixel ratio. Rotated or skewed text keeps the old mapping through the transform. The return value is the
    same pen end in user space (`x + (nextx - origin) / scale`; IGraphics ignores it).
 2. `1f420efff` **fontstash FreeType backend (shared file, `FONS_USE_FREETYPE` only):**
    - size by `FT_Request_Size` with `FT_SIZE_REQUEST_TYPE_SCALES` = the exact 16.16 scale fontstash uses for
-     advances and vertical metrics (FreeType 2.13 honours a fractional scale with these load flags:
-     `scripts/probe/t045/ft_size.c`);
+     advances and vertical metrics (FreeType 2.13 honours a fractional scale with these load flags, even for fonts
+     whose `head` asks for whole ppems: `scripts/probe/t045/ft_size.c` for `FT_Set_Char_Size`, the reviewer's
+     `evidence/t045/review/ft-scales/` for the committed `FT_SIZE_REQUEST_TYPE_SCALES` path);
    - **one `FT_Library` refcounted across contexts.** The static library was overwritten by each new context (one
      per editor), and deleting the first context freed the faces of the second: with two editors open, closing one
      would leave the other with freed faces. Faces are now `FT_Done_Face`d with their fonts
@@ -49,7 +52,8 @@ stb_truetype: grayscale AA, no hinting.
      coverage; stb ignores them too); rows copied by `pitch`, bounded by the size fontstash allocated (after a
      failed load the slot still holds the previous glyph); a glyph that fails to load gets zero metrics instead of
      uninitialized ones.
-3. `9247b4b9c` **Linux build:** `iPlug2::IGraphics::NanoVG` and `::GL3` define `FONS_USE_FREETYPE` and link
+3. `9247b4b9c` + `5aac63791` (R1-6: one `iplug_nanovg_text_backend` helper) **Linux build:**
+   `iPlug2::IGraphics::NanoVG` and `::GL3` define `FONS_USE_FREETYPE` and link
    `Freetype::Freetype` on Linux (not Emscripten). `package.sh` allows `libfreetype.so.6` in plug-ins' NEEDED and the
    README requirements name it; `Documentation/linux-development.md`, `notes/25`, `collect-linux-report.sh` follow.
    libfreetype.so.6 is in every runtime image we smoke (Ubuntu 22.04/24.04, Debian 12, Fedora).
@@ -58,7 +62,7 @@ stb_truetype: grayscale AA, no hinting.
 Probes in `scripts/probe/t045/`: `textprobe.c` renders a plug-in-like sheet through the real `nanovg.c` + `fontstash.h`
 with a CPU back-end doing what nanovg_gl does for text (triangles at vertex × device pixel ratio, alpha atlas sampled
 bilinearly at pixel centres), and writes the image, every text vertex and `nvgTextBounds` per label;
-`run-textprobe.sh` builds it four ways (old/new × stb/FreeType, old = `f95cd2634`) and renders 10 scale/DPR/rotation
+`run-textprobe.sh` builds it four ways (old/new × stb/FreeType, old = `f95cd2634`) and renders 12 scale/DPR/rotation
 cases for RobotoMono (Gneiss, Sand) and Roboto (examples); `shots.sh` (REAPER editor at its opening size and after a
 corner drag, optional pre-set Gneiss scale), `metric.sh`/`shotmetric.c`/`reaper-metrics.sh` (sharpness of text
 regions in screenshots), `shotcrops.sh`/`crops.sh` (zoomed crops), `ft_size.c`.
@@ -67,8 +71,15 @@ regions in screenshots), `shotcrops.sh`/`crops.sh` (zoomed crops), `ft_size.c`.
 crisper) and *solid* (≥ 90 % covered; higher is crisper).
 
 ### Change 1 alone keeps 1x and integer DPR unchanged
-- Probe (`probe/identical.txt`): stb old vs new, draw scale 1 at DPR 1, 1.5 and 2, draw scale 2, and draw scale 1
-  rotated (0.3 rad): **text vertices and images bit-identical** for both fonts (8 of 8 cases).
+Scope: draw scale 1 or 2 and DPR 1, 1.5 or 2 with a translation that is a whole number of device pixels (IGraphics:
+no layer, or a layer at whole-pixel bounds), and all rotated or skewed text. Text whose transform carries a
+fractional device translation is now snapped to device pixels by design (`fix-r1/probe-extra-identical.txt`:
+translation −7.5/−3.5 at DPR 1, −7/−3 at DPR 1.5, −7.25 at DPR 2 differ; −8/−4 at DPR 1.5 differs by 1/255 on 145
+pixels, the float rounding of a translated origin).
+- Probe (`probe/identical.txt`, after `978944790`): stb old vs new, draw scale 1 at DPR 1, 1.5 and 2, draw scale 2,
+  and rotated text (0.3 rad, 45°, 1 rad at scale 1; 0.3 rad at 1.137): **text vertices and images bit-identical** for
+  both fonts (12 of 12 cases). The reviewer's extra cases (`fix-r1/probe-extra-identical.txt`): whole-pixel
+  translations at DPR 1 and 2 and rotations of 45°, 1 rad and 90° bit-identical.
 - In host (`reaper/identical-1x.txt`): IPlugEffect CLAP built from `93d26f4ae` alone (stb) vs `f95cd2634`, REAPER,
   editor at 1x: **0 pixels differ** outside the header's build-hash line (the 378 differing pixels all lie in a
   49×11 box at 105,65: "f95cd26" vs "93d26f4"); a second run of the before build: 0 of the whole editor.
@@ -157,12 +168,23 @@ In host, `scripts/probe/t043/blink.sh` corner mode on Gneiss CLAP (after; 60 mov
   rasterized at a truncated ppem. Fixed here in the shared file (commit 2); relevant when Windows turns FreeType on.
 - **nanovg.c (all platforms):** the 0.01 scale quantization blurred all text at non-round draw scales on mac and
   Windows too; fixed by commit 1 (shared, user-approved scope).
+- Not fixed, pre-existing (review R1-3): fontstash places quads with `(int)(x + xoff)`, which rounds toward zero, so a
+  glyph left of or above the device origin (mostly clipped text in a layer or window) sits 1 px off its neighbours;
+  `floorf` would fix it. Was already so at 1x before this task.
 - Not fixed, pre-existing: `fonsCreateInternal`'s error path calls `fons__tt_done` even when `fons__tt_init` did not
   run or failed (only on allocation failure); with the refcount that would release a reference it never took.
   fontstash kerns with the primary font's table even for a glyph taken from a fallback font;
   `fonsDeleteInternal` calls `fons__tt_done(stash)` after `free(stash)` (the pointer is unused by both backends).
 
 ## Open
+- Measuring vs drawing origin (review R1-2, accepted): `nvgTextBounds`, `nvgTextGlyphPositions` and
+  `nvgTextBreakLines` still lay text out from `x * scale` without the transform's translation, while the pixel-grid
+  draw starts from the translated device origin. Fontstash's whole-pixel truncation can then put the drawn glyphs up
+  to 1 device px from the measured bounds when the translation is not whole device pixels. At 1x with whole-pixel
+  translations both agree exactly. Before this task the measured and drawn positions differed in the same way (and
+  at non-round scales by the resampling). IGraphics uses the bounds for alignment and sizing, where 1 px does not
+  show; sharing an origin helper with the measuring functions could move their results at 1x by float rounding,
+  so it was left out.
 - Monospaced text width at non-round scales swings with fontstash's whole-pixel advances (up to ~±3 % for a given size,
   before and after; the breakpoints moved with change 1). A layout that fits at 1x can be a few pixels wider at some
   scales; not new, but worth knowing if a label is sized to the pixel.
@@ -176,6 +198,14 @@ In host, `scripts/probe/t043/blink.sh` corner mode on Gneiss CLAP (after; 60 mov
   builds), `/Volumes/Storage/code/IPlug2-T-045-mac` (detached, mac builds and the change-1-only build), a Gneiss
   detached worktree in the scratchpad (`…/scratchpad/t045/macroot/hvoya/Gneiss`) for the mac product build.
   Next: independent review.
+- 2026-11-30: review round 1: changes requested (R1-1 major). Fixed: R1-1 in `978944790` (rotated/skewed text keeps
+  the 0.01 rounding; the 12 probe cases and the reviewer's 45°/1 rad/90° cases bit-identical again, axis-aligned
+  metrics and widths unchanged: `probe/`, `fix-r1/`); R1-6 in `5aac63791`; R1-2 recorded as accepted (Open), R1-3 as a
+  pre-existing cross-platform finding, R1-4/R1-5/R1-7 in the text and the new comment. Re-run on the final code:
+  IPlugEffect/IPlugControls CLAP + VST3 build, NEEDED unchanged; IPlugControls CLAP p3b **RESULT PASS**
+  (`fix-r1/controls-clap-p3b/`); macOS IPlugEffect `macOS-CLAP` **BUILD SUCCEEDED**, no nanovg warning
+  (`fix-r1/mac-iplugeffect-clap.txt`). In-host screenshots and metrics are of the axis-aligned path, which
+  `978944790` does not change. Next: review round 2.
 
 ## Review round 1
 - **Reviewer:** independent reviewer (subagent, fresh context), 2026-11-30.
