@@ -48,3 +48,6 @@ explicit scale 1. Workaround: restart REAPER after changing the desktop scale.
   VST3 1→2, Gneiss and Sand CLAP + VST3 1→2, ReaEQ, the stub. Builds (Debug, from this worktree; Gneiss-linux 6246fb7,
   Sand-linux 95be3b0): `build/t044-{ex,Gneiss,Sand,stub}`.
 - Not committed: `Dependencies/IPlug/VST3_SDK/README.md` (overwritten by `install-sdks.sh`).
+- 2026-11-30 review round 1 (`notes/42-review-T-044.md`): **approve**, no Major/Medium; 4 Low (container moved vs grown
+  at the change and the VM's second editor image; host-resize-on case, `review-responsive-clap-1to2`; `GDK_SCALE=1`
+  proves the mechanism, `review-effect-clap-1to2-gdkscale1`; "VM numbers exactly" overstated) + 3 Nit (doc/probe).
