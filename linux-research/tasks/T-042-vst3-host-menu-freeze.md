@@ -1,6 +1,6 @@
 # T-042 — VST3 host context menu: the editor freezes, and the menu closes on automation
 
-- **Status:** in-progress (review pending)
+- **Status:** in-progress (review round 2 pending)
 - **Owner:** T-042 worker (coordinator's subagent), 2026-11-29
 - **Branch/worktree:** `linux/T-042` from `hvoya-linux`, `/Volumes/Storage/code/IPlug2-T-042`
 - **Depends on:** T-040 (merged; same code path)
@@ -55,30 +55,38 @@ stays (`vm-alt-f4-sand`). REAPER's own mixer context menu behaves the same (`vm-
 fix in the plug-in. (T-040's crash was Alt+F4 closing the FX window during the menu on the laptop; whatever the exact
 key path there, T-040 made that safe, and `defer-close-after-asan` re-checks it with this fix in.)
 
-## Fix (commit ac021e75b)
-- `IGraphicsLinux::HandleButton`: around `OnMouseDown`/`OnMouseDblClick` a `HostGLibTimeout` (new
-  `IPlug/Linux/IPlugLinuxHostGLibTimeout.h`) puts a timeout on the host process's **default GLib main context**, at the
-  editor's frame interval. GLib is found with `dlopen("libglib-2.0.so.0", RTLD_NOLOAD)` + `dlsym`: never linked,
-  never loaded; without it `Start()` does nothing. A callback on another thread than the one that started it is
-  ignored. The timeout re-arms itself after each callback (see Log: a repeating source starved SWELL's timers).
+## Fix (commits ac021e75b, ae88b1c04)
+- `IGraphicsLinux::HandleButton`: around `OnMouseDown`/`OnMouseDblClick`, when the HostLoop is host-driven, a
+  `HostGLibTimeout` (new `IPlug/Linux/IPlugLinuxHostGLibTimeout.h`) puts a timeout on the host process's **default
+  GLib main context** at the editor's frame interval. GLib is found with `dlopen("libglib-2.0.so.0", RTLD_NOLOAD)` +
+  `dlsym`: never linked, never loaded; without it `Start()` does nothing. A callback on another thread than the one
+  that started it touches nothing and keeps the source. The timeout re-arms itself an interval after each callback
+  ends (see Log: a repeating source starved SWELL's timers).
+- Settling (review R1): ticks do nothing for the first 750 ms counted from the first callback, which comes with the
+  nested loop's first iteration, i.e. when the menu has opened. SWELL ignores focus-in events of the menu's owner
+  window for 500 ms after `TrackPopupMenu` starts (`swell_ignore_focus_oswindow_until`); the focus the click gave
+  the FX window must be handled within that time, or SWELL takes it as the focus and its menu focus check closes the
+  menu. Heavy frames in that window delayed that handling. Counting from the mouse-down instead does not work: a
+  first menu can take long to build, and 500 ms from the mouse-down failed the first menu of 4 of 6 runs under load
+  (Log).
 - The tick (`OnNestedHostLoopTick`) runs `HostLoop::RunOverdueTimers()` (new: each registered timer whose interval
   has passed since it last ran, on the calling thread; fd watches wait; host-driven backends only) and then draws
-  dirty controls. Timers the host keeps servicing itself are never overdue, so a host that does run its IRunLoop in
-  its menus is not double-driven.
+  dirty controls. Timers the host keeps servicing at their interval are never overdue; a host that services its
+  IRunLoop in its menus more slowly than that gets the difference from us (harmless: `mLastRunMs`, `mInCallback`).
 - While inside the mouse-down (`Impl::mInMouseDown`): `OnDisplayTimer` only draws (no X events, no focus/editing
-  state, tooltips, drop/drag idles); `ProcessXEvents` only reads the connection (`XEventsQueued`) so a host that polls
-  our fd does not spin, and the drain around the mouse-down handles those events after it.
+  state, tooltips, drop/drag idles); `ProcessXEvents` only moves what the socket holds into Xlib's queue
+  (`XEventsQueued`), and the drain around the mouse-down handles those events after it.
 - The editor can be destroyed inside the mouse-down (T-040): the tick checks the open token before touching the
   editor, and the timeout object lives on `HandleButton`'s stack; the flag is cleared only if the editor still exists.
 
 ## Evidence (`evidence/t042/`, probes `scripts/probe/t042/`)
-- `menu-freeze.sh` (held right-click, screenshots f01/f02/f03 1 s/2 s apart with the menu open, pixel diff of the
-  editor, focus, defer callbacks per second): before, every variant 0 changed pixels (`before-ctl-{none,lua,env}`,
-  `before-sand-{none,lua,env}`, `vm-before-sand-env`); after: IPlugControls 8764/14209 (none: OnIdle-fed displays) and
-  20327/15559 (env), Sand 3101/1976 (env), VM 1761/2810. Strips: `before-sand-env/strip-f01-f02-f03.png` (comp knob
-  frozen at 0.4) vs `after-sand-env/strip-f01-f02-f03.png` (0.9 → 0.1 → 0.5 under the menu);
-  `before-ctl-env/strip-f01-f02.png` vs `after-ctl-env/strip-f01-f02.png` (knobs, sliders, number box). The menu stays
-  open and Escape closes it in all of them.
+- `menu-freeze.sh` (held right-click, screenshots f01/f02/f03 1 s/2 s/4 s after it with the menu open, pixel diff
+  of the editor, focus, defer callbacks per second): before, every variant 0 changed pixels (`before-ctl-{none,lua,env}`,
+  `before-sand-{none,lua,env}`, `vm-before-sand-env`); after (final build): IPlugControls 9632/7068 (none:
+  OnIdle-fed displays) and 15170/24452 (env), Sand 2314/930 (lua) and 2606/920 (env), VM (GNOME) 799/427. Strips:
+  `before-sand-env/strip-f01-f02-f03.png` (comp knob frozen at 0.4) vs `after-sand-env/strip-f01-f02-f03.png`
+  (0.8 → 0.3 → 0.4 under the menu); `before-ctl-env/strip-f01-f02.png` vs `after-ctl-env/strip-f01-f02.png`. The
+  menu stays open and Escape closes it in all of them.
 - `after-ctl-calls/calls-during-menu.txt`: gdb counts on the main thread during the menu.
 - `defer-rates.txt`, `rate-ctl-no-menu.txt`: REAPER keeps running its own timers during the menu (defer callbacks
   per second): Sand 29–31 before, 24–28 after; IPlugControls (1024×768 llvmpipe redraws) 12–17 during the menu, 15
@@ -86,8 +94,12 @@ key path there, T-040 made that safe, and `defer-close-after-asan` re-checks it 
 - `load-repeating-vs-rescheduled.txt` (8 busy loops in the container): with a plain repeating GLib timeout the menu
   stopped closing on Escape 3/3 and defer callbacks stopped (SWELL timers starved); with the re-arming timeout 3/3
   close and defers keep running. `load-sand-{before,after}`: same check on Sand.
-- `escape-loop-*` (`menu-escape-loop.sh`, open + Escape 15× under an envelope): see Log for the totals.
-- `defer-close-after-asan` (T-040's `defer-close.sh`, Sand ASan, this branch): editor destroyed inside `popup()` while
+- `escape-loop-*`, `after-escape-*`, `vm-escape-sand-*` (`menu-escape-loop.sh`, open + Escape under an envelope):
+  see Log for the totals.
+- `load-r2/summary.txt` (`load-escape-compare.sh`, 5 busy loops, before/after alternated, 8 runs each, the review's
+  R1 acceptance): menus open as reliably as before the change (before 49 opened / 4 failed, after 52 / 5; under this
+  load REAPER misses some menus by itself). `load-settle-from-mousedown-500-vs-1000.txt`: the variants that led there.
+- `defer-close-after-asan` (T-040's `defer-close.sh`, Sand ASan, final build): editor destroyed inside `popup()` while
   our timeout is attached: REAPER alive, editor reopens, no ASan report.
 - `no-glib-host` (`no-glib-host.sh`: the minimal CLAP host, X11 + libdl, GLib not in `/proc/<pid>/maps` before or after;
   left, held right, double click and a drag in the editor): host alive, exit 0, editor drawn (n02).
@@ -96,18 +108,26 @@ key path there, T-040 made that safe, and `defer-close-after-asan` re-checks it 
 - `vm-alt-f4-*`: symptom 3.
 
 ## For the laptop (REAPER 7.86 x86_64, GNOME/X11), with new x86_64 archives
-1. Sand (or Gneiss) VST3, play a project with an envelope on one parameter; right-click that parameter's control.
-   Expect: the knob/value keeps following the envelope while the menu is open; meters keep moving.
-2. Keep the menu open ≥ 10 s during playback. Does it still close by itself? If yes: open the same menu (right-click
-   the parameter in REAPER's own FX parameter list — the "Param" button → a parameter, or the track's FX parameter
-   control in the TCP) on the same automated parameter; and, if any non-iPlug VST3 is installed, on one of its
-   automated parameters. If those close too, it is REAPER 7.86's behaviour.
-3. Escape and a click outside close the menu; choosing an item (e.g. "Show track envelope") works.
+Both Sand and Gneiss VST3, each in turn:
+1. Play a project with an envelope on one parameter; right-click that parameter's control. Expect: the knob/value
+   follows the envelope while the menu is open (from about half a second after it opens); meters keep moving.
+2. Keep the menu open ≥ 10 s during playback. Does it close by itself? If yes, note the product, the parameter, and
+   when: right after opening (within ~1 s), or later when the automated value changes. Then open the same menu from
+   REAPER instead of the editor (the track's FX parameter control in the TCP, or the FX window's "Param" button →
+   the parameter) on the same automated parameter and, if a non-iPlug VST3 is installed, on one of its automated
+   parameters. If those close too, it is REAPER 7.86's behaviour.
+3. Escape and a click outside close the menu; choosing an item (e.g. "Show track envelope", MIDI CC → Learn) works.
+   Then, while the project plays, right-click quickly several times on different controls of the larger editor
+   (Gneiss): every right-click opens the menu.
 4. Alt+F4 with the menu open: expected to do nothing (REAPER's own menus behave the same); no crash.
 
 ## Open
 - Symptom 2 needs the laptop (REAPER 7.86): see above.
 - Web-view editors (`IPlugWebView_linux.cpp`) still freeze during a host menu: the pump lives in IGraphicsLinux only.
+- A host that polls our X fd level-triggered inside its own nested loop could spin while events wait in Xlib's queue
+  (`XEventsQueued` reads only while that queue is empty); the same holds, already before this change, when the
+  mouse-down came from the fd callback (`Run`'s `mInCallback` guard skips it). Not REAPER (it does not service the
+  IRunLoop there); no such host known.
 - Other plug-in editors in the same process still freeze while one editor's menu is open (each instance's HostLoop
   is driven only from its own mouse-down), as do other vendors' VST3 editors that rely on REAPER's IRunLoop.
 
@@ -133,6 +153,24 @@ key path there, T-040 made that safe, and `defer-close-after-asan` re-checks it 
   3 on the laptop covers it.
 - Sand Escape loops (`escape-loop-sand-{before,after}`): 15/15 each.
 - `scripts/coord/check-product-names.sh linux/T-042`: clean.
+
+- 2026-11-30, review round 1 fixes (code commit ae88b1c04):
+  - R1: ticks wait 750 ms after the nested loop's first iteration (mechanism and numbers in Fix and Evidence). The two
+    unexplained missed opens of 2026-11-29 fit this mechanism. Tried
+    first: the first tick 500 ms after the mouse-down (failed the first menu of a fresh REAPER in 4 of 6 runs under
+    load: a first menu takes long to build, so 500 ms from the mouse-down ends inside SWELL's grace), and 1000 ms after
+    the mouse-down (as reliable as before). Counting from the loop's first iteration is the robust form of the latter.
+    The review's prototype numbers and my first loaded runs (8 busy loops) also showed the before build missing menus
+    under heavy load; the acceptance therefore compares alternated runs at 5 busy loops (`load-r2`).
+  - R2: the timeout starts only on a host-driven loop; on a foreign thread the callback returns TRUE without touching
+    members. R3: comment says what the read-only path guarantees; the spin case is under Open. R4: comment fixed.
+    R5: Fix reworded. R6: laptop steps cover both products and tell "closes right after opening" from "closes on
+    automation". R7: `scripts/probe/t042/load-escape-compare.sh` (committed; the repeating variant's recipe in its
+    header).
+  - Re-run on the final builds: `after-*` evidence, escape loops (IPlugControls 3 × 15/15, Sand 15/15), T-040
+    defer-close with ASan (clean), no-GLib host (alive, no GLib), VM/GNOME: menu-freeze (drawing, menu stays, Escape
+    closes) and escape loops before 20/20, after 20/20; one more VM after run failed its very first round (the
+    first right-click after starting playback left no menu, `vm-after-escape-sand`), not seen again in the 20.
 
 ## Review round 1
 Independent reviewer, fresh context, commits ac021e75b + 498305b18. **Verdict: changes requested** — one major
