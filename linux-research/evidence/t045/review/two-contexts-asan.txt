@@ -1,0 +1,35 @@
++ cd /Volumes/Storage/code/IPlug2-T-045/build/t045r-asan
++ P=/Volumes/Storage/code/IPlug2-T-045/linux-research/scripts/probe/t045/two_contexts.c
+++ pkg-config --cflags freetype2
++ FT='-I/usr/include/freetype2 -I/usr/include/libpng16 '
+++ pkg-config --libs freetype2
++ FL='-lfreetype '
++ cc -g -fsanitize=address -DFONS_USE_FREETYPE -I/usr/include/freetype2 -I/usr/include/libpng16 -I/Volumes/Storage/code/IPlug2-T-045/build/t045r-asan/src-old /Volumes/Storage/code/IPlug2-T-045/linux-research/scripts/probe/t045/two_contexts.c -lfreetype -lm -o old
++ cc -g -fsanitize=address -DFONS_USE_FREETYPE -I/usr/include/freetype2 -I/usr/include/libpng16 -I/Volumes/Storage/code/IPlug2-T-045/Dependencies/IGraphics/NanoVG/src /Volumes/Storage/code/IPlug2-T-045/linux-research/scripts/probe/t045/two_contexts.c -lfreetype -lm -o new
++ echo '=== old'
+=== old
++ ./old /Volumes/Storage/code/IPlug2-T-045/Examples/IPlugMidiEffect/resources/fonts/Roboto-Regular.ttf
++ head -12
+=================================================================
+==20==ERROR: AddressSanitizer: heap-use-after-free on address 0x51b00000160a at pc 0xbd5d69111d10 bp 0xffffd20cff40 sp 0xffffd20cff30
+READ of size 2 at 0x51b00000160a thread T0
+    #0 0xbd5d69111d0c in fons__tt_getPixelHeightScale /Volumes/Storage/code/IPlug2-T-045/build/t045r-asan/src-old/fontstash.h:197
+    #1 0xbd5d6911dde8 in fonsTextIterInit /Volumes/Storage/code/IPlug2-T-045/build/t045r-asan/src-old/fontstash.h:1382
+    #2 0xbd5d69123184 in width /Volumes/Storage/code/IPlug2-T-045/linux-research/scripts/probe/t045/two_contexts.c:25
+    #3 0xbd5d69123500 in main /Volumes/Storage/code/IPlug2-T-045/linux-research/scripts/probe/t045/two_contexts.c:37
+    #4 0xe21597f284c0  (/lib/aarch64-linux-gnu/libc.so.6+0x284c0) (BuildId: 27027b96e5b8c475fc327aa445bea1c71d37b4e2)
+    #5 0xe21597f28594 in __libc_start_main (/lib/aarch64-linux-gnu/libc.so.6+0x28594) (BuildId: 27027b96e5b8c475fc327aa445bea1c71d37b4e2)
+    #6 0xbd5d6911182c in _start (/Volumes/Storage/code/IPlug2-T-045/build/t045r-asan/old+0x182c) (BuildId: 797e50b41bd969a873bb620cd776d575bad96b14)
+
+0x51b00000160a is located 138 bytes inside of 1488-byte region [0x51b000001580,0x51b000001b50)
+exit 141
+=== new
++ echo 'exit 141'
++ echo '=== new'
++ ASAN_OPTIONS=detect_leaks=1
++ ./new /Volumes/Storage/code/IPlug2-T-045/Examples/IPlugMidiEffect/resources/fonts/Roboto-Regular.ttf
+a: 53.0, b: 68.0
+after deleting a, b at a new size: 147.0
+done
++ echo 'exit 0'
+exit 0

@@ -176,3 +176,129 @@ In host, `scripts/probe/t043/blink.sh` corner mode on Gneiss CLAP (after; 60 mov
   builds), `/Volumes/Storage/code/IPlug2-T-045-mac` (detached, mac builds and the change-1-only build), a Gneiss
   detached worktree in the scratchpad (`…/scratchpad/t045/macroot/hvoya/Gneiss`) for the mac product build.
   Next: independent review.
+
+## Review round 1
+- **Reviewer:** independent reviewer (subagent, fresh context), 2026-11-30.
+- **Verdict: changes requested** — one major finding (R1-1). The rest is minor or nit. The FreeType backend, the
+  Linux build wiring and the evidence hold up.
+
+### What was checked and re-run (outputs in `evidence/t045/review/`)
+- **Diff:** commits `93d26f4ae`, `1f420efff`, `9247b4b9c`, read against acceptance items 1–4 and AGENTS §2. The shared
+  nanovg/fontstash changes sit in their own two commits, separate from the Linux build commit, so they can be
+  cherry-picked. The non-research diff touches only `nanovg.c`, `fontstash.h`, `IGraphics.cmake` (inside
+  `UNIX AND NOT APPLE AND NOT EMSCRIPTEN` only), `package.sh` and `linux-development.md`; no Windows or Xcode files.
+  `check-product-names.sh linux/T-045` is clean (`product-names.txt`).
+- **nvgText's new path, by reasoning and by measurement:**
+  - On-grid condition. For a pure scale, `nvg__getAverageScale` of `diag(s, s)` returns `s` bit-exactly: checked
+    for 400 000 values, because `sqrtf(s*s) == s` in binary IEEE.
+  - Negative or flipped scales (`t0 != t3`), any rotation, and scales above 4 (cap: `t0 != 4`) fall back to the
+    transformed path.
+  - The origin's device transform matches how GL maps vertices (logical × `devicePxRatio`). The return value equals
+    the old one on the old path.
+  - Layers: IGraphics translates by `-bounds` and pixel-aligns the layer bounds (`IGraphics::StartLayer`), so text
+    snaps to the FBO's own grid. That is correct.
+- **`run-textprobe.sh`** (old rev `f95cd2634`) in my own container. `identical.txt`, `metrics.txt` and
+  `widths.txt` equal the worker's `probe/` files byte for byte (`textprobe-rerun/`). The 8 of 8 bit-identical cases
+  are confirmed. Every number in the "Probe numbers" table matches `probe/metrics.txt`, and every number in the
+  in-host table matches `reaper/metrics.txt`.
+- **Extra probe cases** (`probe-extra/run.sh`: textprobe with a translation after `nvgScale`, plus rotations).
+  Results, stb, old vs new:
+  - Integer translation at DPR 1 and 2: bit-identical.
+  - Fractional translation at draw scale 1 (−7.5, DPR 1; −7.25, DPR 2), and odd translation × DPR 1.5: differ. This
+    is by design: the text now snaps to device pixels.
+  - DPR 1.5 with translation −8: 145 px differ by 1/255 (float rounding only).
+  - **Rotations at draw scale 1 of 45° (0.7853982 rad) and 1 rad: differ** (12 400 and 11 278 px; widths ±1–2 px,
+    `rot45-widths.txt`). 90° and the probe's 0.3 rad are identical. See R1-1.
+- **`reaper/identical-1x.txt` re-checked with ImageMagick:** IPlugEffect change-1-only vs before at 1x. All 378
+  differing pixels lie in a 49×11 box at +105+65 (the build hash); the before re-run differs by 0 px.
+- **FreeType size semantics** (`ft-scales/`). I added a probe of the committed path: `FT_Request_Size` with
+  `FT_SIZE_REQUEST_TYPE_SCALES` and the backend's load flags, FreeType 2.13.2.
+  - The stored scale equals the exact one (ppem 10.615 kept as 10.615) for Roboto and RobotoMono. Both fonts set
+    `head.flags` bit 3, which asks for integer ppems.
+  - 'm' widths step at fractional ppems, so the glyphs follow the fractional size. Light autohint snaps heights only,
+    as expected.
+- **ASan two-contexts probe**, old vs new backend (`two-contexts-asan.txt`): the old backend has a heap-use-after-free
+  in `fons__tt_getPixelHeightScale`; the new one runs clean, exit 0.
+- **FreeType backend, by reading:**
+  - Refcount: init and done are paired, and every context is created and deleted on the host main thread (§2).
+  - `FT_Done_Face` runs before the font data is freed and before `FT_Done_FreeType`. It also runs on
+    `fons__allocFont`'s error path with a zeroed handle, which is harmless.
+  - `FT_LOAD_NO_BITMAP` changes nothing for outline icon fonts. Bitmap-only colour emoji (CBDT/sbix) failed before
+    too.
+  - The bitmap copy is bounded by `outWidth`/`outHeight`, which equal the slot's bitmap after a successful build and
+    are 0 after a failed one. Pitch is positive for `FT_Render_Glyph` output.
+  - `FT_KERNING_UNSCALED` returns font units, matching stb 1.09's `kern`-only lookup (no GPOS in either).
+- **Builds:**
+  - IPlugControls CLAP from the branch in Docker: PASS, no warning from `nanovg.c` or `fontstash.h`
+    (`build-controls-clap.txt`). NEEDED is `libfreetype.so.6 libX11.so.6 libm.so.6 libc.so.6 ld-linux-aarch64.so.1`.
+  - macOS: IPlugEffect `macOS-CLAP` (Release, `CODE_SIGNING_ALLOWED=NO`) from a detached scratch worktree of the
+    branch: **BUILD SUCCEEDED**. The only warning is the existing `nanovg_mtl.m:630`, which this branch does not
+    touch (`mac-iplugeffect-clap-build.txt`). Nothing was written to `~/Library`, and the worktree has been removed.
+  - The Gneiss mac product build and `package.sh` were not re-run; I relied on the worker's logs for those.
+- **GUI smoke:** `GUI=t045r run-gui-test.sh` with IPlugControls CLAP and `iplugcontrols-p3b.txt`: **RESULT: PASS**
+  (`controls-clap-p3b/`). All drawing is on tid 1. I looked at `c07-textentry-committed.png` and
+  `r03-two-instances.png`: two editors open, text crisp, nothing clipped.
+- **Screenshots looked at:**
+  - `probe/RobotoMono-1.137-zoom6-…png`: the old rows are visibly smeared, the new rows sit on the grid.
+  - `reaper/gneiss-clap-crops-x3.png`, `sand-clap-crops-x2.png` and `controls-clap-crops-x3.png`: before-scaled is
+    soft, after-scaled is crisp, and the 1x rows look alike. Icon glyphs are intact.
+  - `reaper/gneiss-clap-after-1.137/open.png`: nothing clipped or overlapping.
+  - `smoke/controls-clap-p3b/sheet-key.png`.
+
+  They show what the task file claims.
+
+### Findings
+- **R1-1 (major) — `Dependencies/IGraphics/NanoVG/src/nanovg.c:2373`. Rotated text changes on every platform,
+  including at 1x.** `nvg__getFontScale` dropped the 0.01 rounding for the transformed (rotated or skewed) path as
+  well.
+  - The float average scale of many rotations is 0.99999994, not 1.
+  - fontstash truncates the size key (`(short)(size*10)`), so 14 px text becomes 13.9 px.
+  - Affected: IGraphics-style rotations (double `cos`/`sin` cast to float) at 60 of 361 whole degrees, including
+    ±45°, ±135° and ±10° (`review/rotation-scale.txt`). The probe shows the effect: 45° and 1 rad differ from before, and widths
+    move by −1 to +2 px.
+  - This breaks two acceptance items: "keep the old path for rotated/skewed" and "1x unchanged" (mac/Windows
+    included). The worker's probe missed it because 0.3 rad happens to give exactly 1.0.
+  - **Fix:** keep the exact scale only where the transform is axis-aligned, and the old rounding elsewhere (that
+    text is resampled anyway). Sketch:
+    ```c
+    static float nvg__getFontScale(NVGstate* state)
+    {
+    	const float* t = state->xform;
+    	float scale = nvg__minf(nvg__getAverageScale(state->xform), 4.0f);
+    	return t[1] == 0.0f && t[2] == 0.0f ? scale : nvg__quantize(scale, 0.01f);
+    }
+    ```
+    Keep `nvg__quantize` and the measuring functions on the same helper. Re-run `review/probe-extra/run.sh`: the 45°
+    and 1 rad cases must become bit-identical. Rewrite the comment as the WHY for both branches. Optionally add a
+    45° case to `run-textprobe.sh`.
+- **R1-2 (minor) — `nanovg.c:2457–2481` vs `nvgTextBounds` / `nvgTextGlyphPositions` / `nvgTextBreakLines`
+  (`nanovg.c:2566`, `2616`, …). Measuring and drawing now use different origins.**
+  - Measuring is still done at origin `x*scale`, without the transform's translation. On the grid, drawing truncates
+    glyph positions at the device origin `(t·x + tx)·dpr`.
+  - When `tx·dpr` is fractional, or at non-integer scales, the drawn glyph extents can differ from the measured
+    bounds or caret positions by 1 device px. Before, drawing and measuring used the same origin.
+  - The effect is small, but acceptance item 1 asks for measuring consistent with drawing. Either:
+    - factor the origin into one helper, e.g. `nvg__textOrigin(ctx, state, x, y, &ox, &oy)`, used by `nvgText` and
+      the measuring functions, which map results back by `x + (v - ox) * invscale`; or
+    - state the ≤1 device-px difference in the task file as accepted.
+- **R1-3 (nit) — `fontstash.h:1242` (`rx = (float)(int)(*x + xoff)`, and `ry` likewise). Coordinates near the
+  frame's top-left edge can now be negative.**
+  - The on-grid path passes device coordinates that include the layer/window translation. fontstash's `(int)` is a
+    floor only for coordinates ≥ 0.
+  - A glyph whose quad starts above or left of the framebuffer's origin (text overlapping the top of a layer or the
+    window) is truncated toward zero. That puts it 1 px off its neighbours, but only on mostly clipped glyphs.
+  - Suggestion: `floorf`, which keeps positive coordinates bit-identical. Or note it under Cross-platform findings.
+- **R1-4 (nit) — task file, Fix 2 ("FreeType 2.13 honours a fractional scale … `ft_size.c`").** `ft_size.c` tests
+  `FT_Set_Char_Size` (a nominal request), not the committed `FT_SIZE_REQUEST_TYPE_SCALES` path. The claim is true
+  (`review/ft-scales/ft_scales.txt` shows it), but cite that probe or switch `ft_size.c` to `FT_Request_Size`.
+- **R1-5 (nit) — task file, "Change 1 alone keeps 1x and integer DPR unchanged".** State the scope precisely: it
+  holds for integer translations. A fractional translation at 1x, or an odd translation × DPR 1.5, now snaps the text
+  to device pixels and so differs by design (`probe-extra/identical.txt`).
+- **R1-6 (nit) — `Scripts/cmake/IGraphics.cmake:188–193` and `247–252`.** The same block and comment appear twice
+  ("say it once"). Suggest one small function, e.g. `iplug_nanovg_use_system_freetype(<target>)`, called for both
+  targets, or at least keep the comment on the first block only.
+- **R1-7 (nit) — `nanovg.c:2371`.** "Unquantized: a scale rounded to 0.01 …" describes the removed code rather than
+  the invariant. This is superseded if R1-1 rewrites the comment.
+- **Not findings:**
+  - The `fons__tt_done` error path and fallback-font kerning are already recorded under Cross-platform findings.
+  - The worker's container `t045` was still running during the review; I left it alone. Remove it at hand-over.
