@@ -14,6 +14,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <memory>
+#include <optional>
 #include <dlfcn.h>
 #include <string>
 #include <utility>
@@ -965,7 +966,8 @@ bool IGraphicsLinux::ProcessXEvents()
   ScopedXErrorTrap trap(pDisplay);
   if (mImpl->mInMouseDown)
   {
-    // Read, so that the connection stops polling readable; the drain around the mouse-down handles them after it.
+    // Moves what the socket holds into Xlib's queue (Xlib reads only while that queue is empty, so a host polling our
+    // fd may still find it readable); the drain around the mouse-down handles the events after it returns.
     XEventsQueued(pDisplay, QueuedAfterReading);
     return *open;
   }
@@ -1204,12 +1206,23 @@ void IGraphicsLinux::HandleButton(const XEvent& event)
     // our X connection): REAPER's VST3 parameter menu iterates only GLib's default context and SWELL's timers. Until
     // it returns, a GLib timeout runs our timers, and the editor gets frames but no input or focus changes: we are
     // still inside the mouse-down, and taking the focus would close such a menu.
+    // Ticks start only once such a menu has settled: SWELL ignores the focus the click gave the host's window only
+    // for 500 ms after the menu opens, and slow frames that delay those focus events past it close the menu. The
+    // first callback comes with the nested loop's first iteration, i.e. about when the menu opened.
+    static constexpr auto kNestedLoopSettle = std::chrono::milliseconds(750);
     const std::shared_ptr<bool> open = w.mOpen;
+    std::optional<std::chrono::steady_clock::time_point> nestedLoopSince;
     HostGLibTimeout nestedLoopTimeout;
-    nestedLoopTimeout.Start(w.mFrameMs, [this, open]() {
-      if (*open)
-        OnNestedHostLoopTick();
-    });
+    if (w.mLoop->IsHostDriven())
+    {
+      nestedLoopTimeout.Start(w.mFrameMs, [this, open, &nestedLoopSince]() {
+        const auto now = std::chrono::steady_clock::now();
+        if (!nestedLoopSince)
+          nestedLoopSince = now;
+        if (now - *nestedLoopSince >= kNestedLoopSettle && *open)
+          OnNestedHostLoopTick();
+      });
+    }
     w.mInMouseDown = true;
     if (isDoubleClick)
       OnMouseDblClick(x, y, info.ms);

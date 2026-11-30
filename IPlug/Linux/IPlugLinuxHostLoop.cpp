@@ -142,7 +142,7 @@ void HostLoop::RemoveTimer(int id)
   mEntries.DeletePtr(pEntry);
 
   if (pEntry->mInCallback)
-    pEntry->mRemoved = true; // Dispatch() deletes it once the callback that removed it returns
+    pEntry->mRemoved = true; // Run() deletes it once the callback that removed it returns
   else
     delete pEntry;
 }

@@ -16,7 +16,7 @@
  * menu loop iterates the default context and runs SWELL timers, but not the host's IRunLoop.
  *
  * GLib is looked up in the process, never linked or loaded by the plug-in: in a host without it, Start() does
- * nothing. Main thread only; a host that iterates the default context on another thread gets no callbacks.
+ * nothing. Start and stop it on one thread; a host that iterates the default context on another gets no callbacks.
  */
 
 #include <dlfcn.h>
@@ -35,6 +35,7 @@ public:
   HostGLibTimeout(const HostGLibTimeout&) = delete;
   HostGLibTimeout& operator=(const HostGLibTimeout&) = delete;
 
+  /** Each call comes intervalMs after the previous one ended. */
   void Start(uint32_t intervalMs, std::function<void()> func)
   {
     Stop();
@@ -59,6 +60,7 @@ private:
   using TimeoutAddFunc = unsigned (*)(unsigned intervalMs, GSourceFunc func, void* pData);
   using SourceRemoveFunc = int (*)(unsigned sourceId);
   static constexpr int kRemove = 0;
+  static constexpr int kContinue = 1;
 
   struct GLib
   {
@@ -88,11 +90,13 @@ private:
   // Each callback schedules the next one a full interval after it ends. A repeating source would be ready again at
   // once whenever a callback takes longer than the interval, and a host loop that iterates the context until nothing
   // is ready (SWELL's) would then never get back to its own timers: its menu would stop closing.
+  // On another thread the members belong to the starting one, which may be stopping the source right now.
   static int OnTimeout(void* pData)
   {
     auto* pTimeout = static_cast<HostGLibTimeout*>(pData);
-    if (HostLoopThreadId() == pTimeout->mThread)
-      pTimeout->mFunc();
+    if (HostLoopThreadId() != pTimeout->mThread)
+      return kContinue;
+    pTimeout->mFunc();
     pTimeout->mSourceId = GetGLib().pTimeoutAdd(pTimeout->mIntervalMs, OnTimeout, pTimeout);
     return kRemove;
   }
