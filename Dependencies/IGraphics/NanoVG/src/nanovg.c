@@ -2368,14 +2368,19 @@ void nvgFontFace(NVGcontext* ctx, const char* font)
 	state->fontId = fonsGetFontByName(ctx->fs, font);
 }
 
-static float nvg__quantize(float a, float d)
-{
-	return ((int)(a / d + 0.5f)) * d;
-}
-
+// Unquantized: a scale rounded to 0.01 resamples every glyph off the pixel grid (fontstash already keys
+// glyph sizes at 0.1 px).
 static float nvg__getFontScale(NVGstate* state)
 {
-	return nvg__minf(nvg__quantize(nvg__getAverageScale(state->xform), 0.01f), 4.0f);
+	return nvg__minf(nvg__getAverageScale(state->xform), 4.0f);
+}
+
+// Scale and translation only, at the font scale: fontstash's whole-pixel quads can then be used as device
+// pixels as they are.
+static int nvg__textOnPixelGrid(NVGstate* state)
+{
+	const float* t = state->xform;
+	return t[1] == 0.0f && t[2] == 0.0f && t[0] == t[3] && t[0] == nvg__getFontScale(state);
 }
 
 static void nvg__flushTextTexture(NVGcontext* ctx)
@@ -2447,6 +2452,10 @@ float nvgText(NVGcontext* ctx, float x, float y, const char* string, const char*
 	NVGvertex* verts;
 	float scale = nvg__getFontScale(state) * ctx->devicePxRatio;
 	float invscale = 1.0f / scale;
+	float invPxRatio = 1.0f / ctx->devicePxRatio;
+	int onPixelGrid = nvg__textOnPixelGrid(state);
+	float originX = x*scale;
+	float originY = y*scale;
 	int cverts = 0;
 	int nverts = 0;
 
@@ -2465,7 +2474,13 @@ float nvgText(NVGcontext* ctx, float x, float y, const char* string, const char*
 	verts = nvg__allocTempVerts(ctx, cverts);
 	if (verts == NULL) return x;
 
-	fonsTextIterInit(ctx->fs, &iter, x*scale, y*scale, string, end, FONS_GLYPH_BITMAP_REQUIRED);
+	if (onPixelGrid) {
+		nvgTransformPoint(&originX, &originY, state->xform, x, y);
+		originX *= ctx->devicePxRatio;
+		originY *= ctx->devicePxRatio;
+	}
+
+	fonsTextIterInit(ctx->fs, &iter, originX, originY, string, end, FONS_GLYPH_BITMAP_REQUIRED);
 	prevIter = iter;
 	while (fonsTextIterNext(ctx->fs, &iter, &q)) {
 		float c[4*2];
@@ -2482,11 +2497,17 @@ float nvgText(NVGcontext* ctx, float x, float y, const char* string, const char*
 				break;
 		}
 		prevIter = iter;
-		// Transform corners.
-		nvgTransformPoint(&c[0],&c[1], state->xform, q.x0*invscale, q.y0*invscale);
-		nvgTransformPoint(&c[2],&c[3], state->xform, q.x1*invscale, q.y0*invscale);
-		nvgTransformPoint(&c[4],&c[5], state->xform, q.x1*invscale, q.y1*invscale);
-		nvgTransformPoint(&c[6],&c[7], state->xform, q.x0*invscale, q.y1*invscale);
+		if (onPixelGrid) {
+			c[0] = c[6] = q.x0*invPxRatio;
+			c[2] = c[4] = q.x1*invPxRatio;
+			c[1] = c[3] = q.y0*invPxRatio;
+			c[5] = c[7] = q.y1*invPxRatio;
+		} else {
+			nvgTransformPoint(&c[0],&c[1], state->xform, q.x0*invscale, q.y0*invscale);
+			nvgTransformPoint(&c[2],&c[3], state->xform, q.x1*invscale, q.y0*invscale);
+			nvgTransformPoint(&c[4],&c[5], state->xform, q.x1*invscale, q.y1*invscale);
+			nvgTransformPoint(&c[6],&c[7], state->xform, q.x0*invscale, q.y1*invscale);
+		}
 		// Create triangles
 		if (nverts+6 <= cverts) {
 			nvg__vset(&verts[nverts], c[0], c[1], q.s0, q.t0); nverts++;
@@ -2503,7 +2524,7 @@ float nvgText(NVGcontext* ctx, float x, float y, const char* string, const char*
 
 	nvg__renderText(ctx, verts, nverts);
 
-	return iter.nextx / scale;
+	return x + (iter.nextx - originX) * invscale;
 }
 
 void nvgTextBox(NVGcontext* ctx, float x, float y, float breakRowWidth, const char* string, const char* end)
