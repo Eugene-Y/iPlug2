@@ -332,3 +332,59 @@ In host, `scripts/probe/t043/blink.sh` corner mode on Gneiss CLAP (after; 60 mov
 - **Not findings:**
   - The `fons__tt_done` error path and fallback-font kerning are already recorded under Cross-platform findings.
   - The worker's container `t045` was still running during the review; I left it alone. Remove it at hand-over.
+
+## Review round 2
+- **Reviewer:** the same independent reviewer, 2026-11-30. Commits reviewed: `978944790`, `5aac63791`, `93d96b1bf`.
+- **Verdict: approve.** No major finding is left; R1-1 is fixed and verified.
+- **Condition:** fix R2-1 before hand-over. It is a one-line fix; checking it needs only a build with the warning
+  grep, not another review round. R2-2 and R2-3 are text fixes.
+
+### What was checked and re-run (outputs in `evidence/t045/review2/`)
+- **R1-1 fix (`nanovg.c:2380–2387`), by reading.** `nvg__getFontScale` rounds to 0.01 only when `t[1]` or `t[2]` is
+  non-zero, then caps at 4. That is the old `min(quantize(avg), 4)` for rotated or skewed transforms.
+  - The pixel-grid path is unchanged: its condition requires `t[1] == t[2] == 0`, so it always sees the exact scale.
+  - Drawing and measuring still share the one function.
+  - The new comment states the reason, not the history (R1-7 is closed).
+- **`run-textprobe.sh` on the branch head** (`textprobe-rerun/`): the 12 cases × 2 fonts. `identical.txt`,
+  `metrics.txt` and `widths.txt` equal the worker's updated `probe/` files byte for byte.
+  - stb old vs new is bit-identical for scale 1 at DPR 1, 1.5 and 2, scale 2, and all four rotated cases: 0.3 rad,
+    45°, 1 rad, and 0.3 rad at 1.137. That is 16 of 16 per-font cases.
+  - The axis-aligned metric lines equal round 1's run, so the fix does not touch the sharpened path.
+- **My `probe-extra/run.sh` against the branch head** (`probe-extra/identical.txt`, equal to the worker's
+  `fix-r1/probe-extra-identical.txt`):
+  - 45°, 1 rad and 90°: bit-identical, 0 px.
+  - Whole-pixel translations at DPR 1 and 2: bit-identical.
+  - Fractional translations: differ, as designed and as R1-5's scope paragraph now states.
+- **Builds:**
+  - Linux (Docker): IPlugControls CLAP and IPlugEffect CLAP PASS; NEEDED unchanged (`build-linux.txt`).
+  - macOS: IPlugEffect `macOS-CLAP` from a detached scratch worktree of the branch head: **BUILD SUCCEEDED**
+    (`mac-iplugeffect-clap-build.txt`). The worktree has been removed and nothing was written to `~/Library`.
+  - **Both compilers now warn at `nanovg.c:2382`** (R2-1).
+- **CMake helper (`5aac63791`):** `iplug_nanovg_text_backend` is defined at file scope before both calls. It follows
+  the `iplug_*` naming of the other cmake functions, and the Linux guard stays inside it, so Windows and macOS are
+  unaffected. R1-6 is closed.
+- **`check-product-names.sh linux/T-045`:** clean.
+- **R1-2 acceptance:** reasonable. The residual is at most 1 device px, only with a translation that is not whole
+  device pixels, and IGraphics uses the bounds for alignment and sizing. Sharing an origin helper could perturb
+  today's bit-exact 1x measuring through float rounding, which is a fair reason to stop here. One sentence in the
+  justification is wrong, though (R2-2).
+- **R1-3, R1-4, R1-5:** recorded as the round-1 review asked.
+
+### Findings
+- **R2-1 (minor) — `Dependencies/IGraphics/NanoVG/src/nanovg.c:2382`.** `nvg__getAverageScale(t)` passes
+  `const float* t` to a `float*` parameter.
+  - clang warns `-Wincompatible-pointer-types-discards-qualifiers` (mac Metal build) and GCC warns
+    `-Wdiscarded-qualifiers` (Linux build). The warning lands in shared code on every platform.
+  - It contradicts the Log's "no nanovg warning": `fix-r1/mac-iplugeffect-clap.txt` keeps only the result line.
+  - **Fix:** call `nvg__getAverageScale(state->xform)`, or make `nvg__getAverageScale` take `const float*`. Then
+    rebuild one Linux CLAP and the mac `macOS-CLAP`, grepping for `nanovg.c.*warning`.
+- **R2-2 (nit) — task file, Open, R1-2 paragraph.** "Before this task the measured and drawn positions differed in
+  the same way (and at non-round scales by the resampling)" is not right.
+  - Before, both laid text out from the same `x * scale`. The translation was added afterwards as a float, through
+    the transform, so the measured and drawn positions matched exactly in user space.
+  - The difference is new with the pixel-grid path, and it is the price of the snapping.
+  - Reword along the lines of "new with the snap, ≤ 1 device px, accepted because …". The R1-3 entry ("Was already
+    so at 1x before this task") likewise only held for negative *user* coordinates. Translated layers now reach it,
+    so say "newly reachable through the translation".
+- **R2-3 (nit) — task file, "Change 1 alone …" probe bullet:** "12 of 12 cases" should be "16 of 16" (8 cases per
+  font × 2 fonts). Also, Fix item 1's long line could be re-wrapped to the file's width.
