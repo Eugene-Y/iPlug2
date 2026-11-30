@@ -1,6 +1,6 @@
 # T-042 — VST3 host context menu: the editor freezes, and the menu closes on automation
 
-- **Status:** in-progress (review round 2 pending)
+- **Status:** review-done (review round 2 approve, 2026-11-30)
 - **Owner:** T-042 worker (coordinator's subagent), 2026-11-29
 - **Branch/worktree:** `linux/T-042` from `hvoya-linux`, `/Volumes/Storage/code/IPlug2-T-042`
 - **Depends on:** T-040 (merged; same code path)
@@ -171,6 +171,11 @@ Both Sand and Gneiss VST3, each in turn:
     defer-close with ASan (clean), no-GLib host (alive, no GLib), VM/GNOME: menu-freeze (drawing, menu stays, Escape
     closes) and escape loops before 20/20, after 20/20; one more VM after run failed its very first round (the
     first right-click after starting playback left no menu, `vm-after-escape-sand`), not seen again in the 20.
+
+- 2026-11-30: review round 2: **approve**, no major or minor finding left (d857d6ef9). Hand-over: code commits
+  ac021e75b, ae88b1c04; docs/evidence 498305b18, d436b5b61; reviews b74d1fb2d, d857d6ef9. Evidence `evidence/t042/`,
+  probes `scripts/probe/t042/`. Open points under Open; laptop steps above. Containers removed, locks released,
+  worktree left in place.
 
 ## Review round 1
 Independent reviewer, fresh context, commits ac021e75b + 498305b18. **Verdict: changes requested** — one major
