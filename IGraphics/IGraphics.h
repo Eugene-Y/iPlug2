@@ -1281,6 +1281,10 @@ private:
    * @param isContext Determines if the menu is a contextual menu or not
    * @param valIdx The value index for the control value that the prompt relates to */
   void DoCreatePopupMenu(IControl& control, IPopupMenu& menu, const IRECT& bounds, int valIdx, bool isContext);
+
+  /** Runs the choice made in a menu shown for a host that dropped the plug-in's items, if that menu is the one that
+   * closed. @return false for any other menu */
+  bool RunHostItemsMenuChoice(IPopupMenu* pMenu);
   
   /** Called by ICornerResizer when drag resize commences */
   void StartDragResize() { mResizingInProcess = true; }
@@ -1857,6 +1861,12 @@ private:
 #if defined VST3_API || defined VST3C_API
   /** Expires with this editor; host context menu item targets hold it weakly. */
   std::shared_ptr<IGraphics*> mSelfForHostMenus = std::make_shared<IGraphics*>(this);
+
+  /** Shown instead of a host's parameter menu that dropped the plug-in's items: the host's items, then the
+   * plug-in's. Each choosable item's tag indexes its action in mHostItemsMenuActions, which the menu's completion
+   * runs and clears. The menu itself stays until the next one: a menu control may still draw it while fading out. */
+  IPopupMenu mHostItemsMenu;
+  std::vector<std::function<void(IControl& owner)>> mHostItemsMenuActions;
 #endif
   
   IRECT mPerfDisplayBounds;
