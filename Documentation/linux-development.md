@@ -5,8 +5,9 @@ default or with Skia. This page
 covers a native setup on Ubuntu 24.04 (x86_64 or arm64) with VS Code as the IDE. `Examples/IPlugEffect` and
 `Examples/IPlugControls` are ready to open, and new projects duplicated from them inherit the setup.
 
-Linux support in this fork is not upstream iPlug2's: it builds on Benjamin Reed's unmerged upstream pull request #1336 and
-Stillwell Audio's Linux work, and was completed in this fork. Report Linux problems to this fork, not upstream.
+This fork's Linux port is its own: it builds on Benjamin Reed's upstream pull request #1336 and Stillwell Audio's Linux
+work, and was completed in this fork. Upstream iPlug2 merged a separate Linux port from the same #1336 lineage in
+November 2026 (#1466); this fork has not merged it. Report problems with this fork's Linux builds to this fork.
 
 The renderer is NanoVG GL2 by default (`IGRAPHICS_RENDERER=GL2`, as on Windows), which runs on any GL 2.1 driver.
 `IGRAPHICS_RENDERER=GL3` asks for an OpenGL 3.2 core context; where the driver has none (old or virtual GPUs, e.g. a

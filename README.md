@@ -4,7 +4,7 @@
 
 ## This fork (`hvoya` branch): Windows, macOS and Linux
 
-All three desktop platforms are supported. Linux support is this fork's, not upstream iPlug2's — report Linux problems here.
+All three desktop platforms are supported. This fork has its own Linux port, separate from the one upstream iPlug2 merged in November 2026 (#1466) — report problems with this fork's Linux builds here.
 
 On Linux:
 - CLAP, VST3 and the standalone APP, with an IGraphics UI on X11 (NanoVG/OpenGL 2 by default, or Skia).
