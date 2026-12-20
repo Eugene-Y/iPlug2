@@ -1,6 +1,6 @@
 # T-029 — Text entry: mac field takes edits; parameters that parse text take any character (S-1)
 
-- **Status:** review-done (round 2); **shared-code proposal, waits for the user's decision** (mac, win, ITextEntryControl)
+- **Status:** **merged** into `hvoya` 13010c01e (2026-12-20), parts (a) and (b)
 - **Owner:** coordinator (chat f91df715), lock `.linux-port-locks/T-029`
 - **Branch/worktree:** `linux/T-029` from `hvoya-linux` 7f64696a5, in `/Volumes/Storage/code/IPlug2-T-029`. If approved: merge into `hvoya-linux` and port to `hvoya` (as T-025).
 - **Origin:** `CROSS_PLATFORM_FINDINGS.md` S-1, reported by the user 2026-10-19 (Sand on mac: only digits, and not on the first try; CLAP and VST3 alike).
@@ -95,3 +95,7 @@ Scope: bbfc34664 + a9103c59f (code), c02675d1b (Log, mac formatter test), agains
 - The reviewer's 18 extra formatter cases (paste in the middle, forward delete, longer replacement, surrogate pair, exact limit, µ, IME marked text, undo/redo) are in `evidence/t029/mac-formatter/extended/` (27/27 on this branch, `after-ext.txt`).
 - Nit kept: `PARSED_TEXT_ENTRY_LEN` stays its own constant (its meaning differs from `MAX_PARAM_DISPLAY_LEN`, though both are 32).
 - **Status: review-done; waits for the user** (decision on (a) and (b), and a typing check in a mac host).
+
+### 2026-12-20 — landed
+- Rebased onto `hvoya` (`linux/T-029-on-hvoya`), merged as 13010c01e. The user typed in Sand on mac (REAPER, CLAP and VST3): Backspace and edits inside "10.00 kHz", "1.06 kHz" and "500" work; `flt res` refuses letters. Short units ("2k") are the parser's job: `makeSegmentedParser` takes any start of a unit that names one unit only (hvoya utils, same day).
+- Windows still not run.
