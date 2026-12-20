@@ -4,7 +4,8 @@ set -eo pipefail
 # 1st argument = tag name
 # 2nd argument = "build-validator" to build the vst3-validator
 
-TAG="master"
+# The SDK the plug-ins are built and tested with on every platform (the Linux port needs 3.8: addHostContextCallback).
+TAG="v3.8.1_build_84"
 if [ "$1" != "" ]; then
   TAG=$1
 fi
