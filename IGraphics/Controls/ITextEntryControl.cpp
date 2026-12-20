@@ -271,7 +271,7 @@ bool ITextEntryControl::OnKeyDown(float x, float y, const IKeyPress& key)
       
       const IParam* pParam = pControlInTextEntry->GetParam();
 
-      if(pParam)
+      if(pParam && !pParam->HasTextToValueFunc())
       {
         switch (pParam->Type())
         {

@@ -348,8 +348,12 @@ public:
 
   /** Set the function StringToValue() uses instead of its default parsing (atof, display texts).
    * Pair it with a DisplayFunc whose text atof cannot read back, e.g. with unit prefixes ("1.2 kHz")
+   * The function must return a finite value: NaN passes Constrain() unchanged
    * @param func A function conforming to TextToValueFunc */
   IParam* SetTextToValueFunc(TextToValueFunc func) { mTextToValueFunction = std::move(func); return this; }
+
+  /** @return \c true if the parameter parses typed text itself (SetTextToValueFunc), so text entry must accept any character */
+  bool HasTextToValueFunc() const { return mTextToValueFunction != nullptr; }
 
   /** Replace the parameter's shape. Safe to call during initialization, before audio starts.
    * @param shape The new shape */

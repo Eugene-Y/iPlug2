@@ -1,0 +1,37 @@
+REAPER up: REAPER v7.82 - EVALUATION LICENSE
+add 0
+REAPER ALIVE pid=1634 (open)
+render[first-open] ok (stddev 0.177166)
+view origin 113 188
+[xact] origin 113,188
+[xact] shot e00-start
+[xact] click 500 45
+[xact] shot e01-entry-hz
+[xact] changed e00-start -> e01-entry-hz in view rect 440,30 120x30 (1734 px)
+[xact] type 1.06 kHz
+[xact] key Return    
+[xact] shot e02-after-hz
+[xact] lua 'flt hz 1.06 kHz' (matches flt.hz.1\.06.kHz)
+[xact] click 500 77
+[xact] shot e03-entry-res
+[xact] type x0.7y 
+[xact] key Return    
+[xact] shot e04-after-res
+[xact] lua 'flt res 0.700' (matches flt.res.0\.70)
+[xact] ALIVE pid 1634
+REAPER ALIVE pid=1634 (steps)
+REAPER ALIVE pid=1634 (reopen 1)
+REAPER ALIVE pid=1634 (reopen 2)
+REAPER ALIVE pid=1634 (reopen 3)
+REAPER ALIVE pid=1634 (reopen 4)
+REAPER ALIVE pid=1634 (reopen 5)
+render[after-reopen] ok (stddev 0.175768)
+add2 0
+REAPER ALIVE pid=1634 (two instances)
+render[second-instance] ok (stddev 0.177166)
+--- draw/timer hits by gdb thread id (1 = REAPER main thread):
+     13 HIT iplug::igraphics::IGraphics::Draw(iplug::igraphics::IRECTList&) tid=1
+    543 HIT iplug::igraphics::IGraphicsLinux::OnDisplayTimer tid=1
+   1087 HIT iplug::igraphics::IGraphicsLinux::ProcessXEvents() tid=1
+REAPER ALIVE pid=1634 (end)
+RESULT: PASS

@@ -2151,11 +2151,14 @@ void IGraphics::CreateTextEntry(IControl& control, const IText& text, const IREC
   mTextEntryValIdx = valIdx;
     
   int paramIdx = valIdx > kNoValIdx  ? control.GetParamIdx(valIdx) : kNoParameter;
+  const IParam* pParam = paramIdx > kNoParameter ? GetDelegate()->GetParam(paramIdx) : nullptr;
+  const int length = pParam && pParam->HasTextToValueFunc() ? std::max(control.GetTextEntryLength(), PARSED_TEXT_ENTRY_LEN)
+                                                            : control.GetTextEntryLength();
 
   if (mTextEntryControl)
-    mTextEntryControl->CreateTextEntry(paramIdx, text, bounds, control.GetTextEntryLength(), str);
+    mTextEntryControl->CreateTextEntry(paramIdx, text, bounds, length, str);
   else
-    CreatePlatformTextEntry(paramIdx, text, bounds, control.GetTextEntryLength(), str);
+    CreatePlatformTextEntry(paramIdx, text, bounds, length, str);
   
   mInTextEntry->SetDirty(false);
 }

@@ -36,6 +36,8 @@ static constexpr float PARAM_EDIT_H = 16.f; // TODO: remove?
 
 static constexpr int MAX_IMG_SCALE = 3;
 static constexpr int DEFAULT_TEXT_ENTRY_LEN = 7;
+// For a parameter that parses its own text: display texts with units ("1.06 kHz") are longer than numbers
+static constexpr int PARSED_TEXT_ENTRY_LEN = 32;
 static constexpr double DEFAULT_GEARING = 4.0;
 
 static constexpr double DEFAULT_MIN_DRAW_SCALE = 0.5;
