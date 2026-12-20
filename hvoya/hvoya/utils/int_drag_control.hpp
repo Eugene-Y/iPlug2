@@ -52,6 +52,9 @@ public:
     void setLabelPos(LabelPos pos)         { _labelPos = pos; SetDirty(false); }
     void setLabelFraction(float fraction)  { _labelFraction = std::clamp(fraction, 0.f, 1.f); SetDirty(false); }
 
+    void setValueColor(const IColor& color)      { SetColor(kFG, color); }
+    void setValueHoverColor(const IColor& color) { SetColor(kX1, color); }
+
     void Draw(IGraphics& g) override {
         const bool over = mMouseIsOver;
 
