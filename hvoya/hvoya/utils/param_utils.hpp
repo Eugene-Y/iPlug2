@@ -7,6 +7,7 @@
 #include <memory>
 #include <vector>
 #include <string>
+#include <string_view>
 #include <functional>
 #include <hvoya/utils/format_compat.hpp>
 #include <IPlugParameter.h>
@@ -55,28 +56,41 @@ namespace hvoya::params {
 
 
     // Builds an IParam::TextToValueFunc that reads what makeSegmentedDisplay prints with the same
-    // segments: "1.25 kHz" -> 1250, "40 ms" -> 40. The unit is matched case-insensitively; a bare
-    // number or an unknown unit is taken as the parameter's own unit (divisor 1).
+    // segments: "1.25 kHz" -> 1250, "40 ms" -> 40. The unit is matched case-insensitively and may be
+    // cut to any start that names one unit only: "2k" -> 2 kHz. A bare number, or a unit that is
+    // unknown or names several, is taken as the parameter's own unit (divisor 1).
     inline IParam::TextToValueFunc makeSegmentedParser (std::vector <DisplaySegment> segs)
     {
         return [segs = std::move (segs)](const char* str) {
-            char* unit = nullptr;
-            const double number = std::strtod (str, &unit);
-            while (std::isspace (static_cast <unsigned char> (*unit))) ++unit;
-            const char* unitEnd = unit;
-            while (*unitEnd && !std::isspace (static_cast <unsigned char> (*unitEnd))) ++unitEnd;
-
-            const auto sameUnit = [unit, unitEnd] (const char* candidate) {
-                const char* u = unit;
-                for (; u != unitEnd && *candidate; ++u, ++candidate)
-                    if (std::tolower (static_cast <unsigned char> (*u)) != std::tolower (static_cast <unsigned char> (*candidate)))
-                        return false;
-                return u == unitEnd && *candidate == 0;
+            const auto isSpace = [] (char c) { return std::isspace (static_cast <unsigned char> (c)) != 0; };
+            const auto sameLetter = [] (char a, char b) {
+                return std::tolower (static_cast <unsigned char> (a)) == std::tolower (static_cast <unsigned char> (b));
             };
-            for (const auto& seg : segs)
-                if (unit != unitEnd && sameUnit (seg.unit))
+
+            char* afterNumber = nullptr;
+            const double number = std::strtod (str, &afterNumber);
+            std::string_view typed = afterNumber;
+            typed.remove_prefix (std::find_if_not (typed.begin(), typed.end(), isSpace) - typed.begin());
+            typed = typed.substr (0, std::find_if (typed.begin(), typed.end(), isSpace) - typed.begin());
+            if (typed.empty())
+                return number;
+
+            const auto unitStartsWithTyped = [&] (std::string_view unit) {
+                return unit.size() >= typed.size() && std::equal (typed.begin(), typed.end(), unit.begin(), sameLetter);
+            };
+            const DisplaySegment* shortenedMatch = nullptr;
+            bool namesSeveralUnits = false;
+            for (const auto& seg : segs) {
+                const std::string_view unit = seg.unit;
+                if (!unitStartsWithTyped (unit))
+                    continue;
+                if (unit.size() == typed.size())
                     return number * seg.divisor;
-            return number;
+                if (shortenedMatch && std::string_view (shortenedMatch->unit) != unit)
+                    namesSeveralUnits = true;
+                shortenedMatch = &seg;
+            }
+            return (shortenedMatch && !namesSeveralUnits) ? number * shortenedMatch->divisor : number;
         };
     }
 
