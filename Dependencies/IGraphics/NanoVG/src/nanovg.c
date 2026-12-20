@@ -2373,24 +2373,48 @@ static float nvg__quantize(float a, float d)
 	return ((int)(a / d + 0.5f)) * d;
 }
 
-// Without rotation or skew the scale is exact, so text can be drawn on whole device pixels (nvgText). A rotated
-// or skewed scale keeps its rounding to 0.01: its average comes out a float step below 1 at e.g. 45 degrees, and
+static const float nvg__maxFontScale = 4.0f;
+
+// A uniform scale turned by a multiple of 90 degrees, maybe mirrored: text drawn through it can sit on whole device
+// pixels. Rotations built from sin/cos leave a tiny residue where 0 belongs, hence the tolerance.
+// axes receives the transform without the scale, in xform layout, each entry -1, 0 or 1.
+static int nvg__getAxisAlignedScale(const float* t, float* axes)
+{
+	const float tolerance = 1e-5f;
+	float big = nvg__maxf(nvg__maxf(nvg__absf(t[0]), nvg__absf(t[1])), nvg__maxf(nvg__absf(t[2]), nvg__absf(t[3])));
+	float limit = big * tolerance;
+	int i;
+	if (big == 0.0f)
+		return 0;
+	for (i = 0; i < 4; i++) {
+		float a = nvg__absf(t[i]);
+		if (a <= limit)
+			axes[i] = 0.0f;
+		else if (nvg__absf(a - big) <= limit)
+			axes[i] = t[i] > 0.0f ? 1.0f : -1.0f;
+		else
+			return 0;
+	}
+	// Not a projection onto one axis: then axes is its own inverse transposed.
+	return nvg__absf(axes[0] * axes[3] - axes[1] * axes[2]) == 1.0f;
+}
+
+// Exact for an axis-aligned uniform scale, so text can be drawn on whole device pixels (nvgText). Any other
+// rotation or skew keeps its rounding to 0.01: its average comes out a float step below 1 at e.g. 45 degrees, and
 // fontstash truncates the size it keys glyphs by.
 static float nvg__getFontScale(NVGstate* state)
 {
-	const float* t = state->xform;
+	float axes[4];
 	float scale = nvg__getAverageScale(state->xform);
-	if (t[1] != 0.0f || t[2] != 0.0f)
+	if (!nvg__getAxisAlignedScale(state->xform, axes))
 		scale = nvg__quantize(scale, 0.01f);
-	return nvg__minf(scale, 4.0f);
+	return nvg__minf(scale, nvg__maxFontScale);
 }
 
-// Scale and translation only, at the font scale: fontstash's whole-pixel quads can then be used as device
-// pixels as they are.
-static int nvg__textOnPixelGrid(NVGstate* state)
+// Below the font scale's cap, fontstash's whole-pixel quads, mapped through the axes, land on whole device pixels.
+static int nvg__textOnPixelGrid(NVGstate* state, float* axes)
 {
-	const float* t = state->xform;
-	return t[1] == 0.0f && t[2] == 0.0f && t[0] == t[3] && t[0] == nvg__getFontScale(state);
+	return nvg__getAxisAlignedScale(state->xform, axes) && nvg__getAverageScale(state->xform) <= nvg__maxFontScale;
 }
 
 static void nvg__flushTextTexture(NVGcontext* ctx)
@@ -2454,6 +2478,12 @@ static void nvg__renderText(NVGcontext* ctx, NVGvertex* verts, int nverts)
 	ctx->textTriCount += nverts/3;
 }
 
+static void nvg__turnPoint(float* dx, float* dy, const float* axes, float x, float y, float factor)
+{
+	*dx = (axes[0]*x + axes[2]*y) * factor;
+	*dy = (axes[1]*x + axes[3]*y) * factor;
+}
+
 float nvgText(NVGcontext* ctx, float x, float y, const char* string, const char* end)
 {
 	NVGstate* state = nvg__getState(ctx);
@@ -2463,7 +2493,8 @@ float nvgText(NVGcontext* ctx, float x, float y, const char* string, const char*
 	float scale = nvg__getFontScale(state) * ctx->devicePxRatio;
 	float invscale = 1.0f / scale;
 	float invPxRatio = 1.0f / ctx->devicePxRatio;
-	int onPixelGrid = nvg__textOnPixelGrid(state);
+	float axes[4];
+	int onPixelGrid = nvg__textOnPixelGrid(state, axes);
 	float originX = x*scale;
 	float originY = y*scale;
 	int cverts = 0;
@@ -2485,9 +2516,13 @@ float nvgText(NVGcontext* ctx, float x, float y, const char* string, const char*
 	if (verts == NULL) return x;
 
 	if (onPixelGrid) {
-		nvgTransformPoint(&originX, &originY, state->xform, x, y);
-		originX *= ctx->devicePxRatio;
-		originY *= ctx->devicePxRatio;
+		// Lay the text out in device pixels along its own axes, from the origin turned back into that frame.
+		float deviceX, deviceY;
+		nvgTransformPoint(&deviceX, &deviceY, state->xform, x, y);
+		deviceX *= ctx->devicePxRatio;
+		deviceY *= ctx->devicePxRatio;
+		originX = axes[0]*deviceX + axes[1]*deviceY;
+		originY = axes[2]*deviceX + axes[3]*deviceY;
 	}
 
 	fonsTextIterInit(ctx->fs, &iter, originX, originY, string, end, FONS_GLYPH_BITMAP_REQUIRED);
@@ -2508,10 +2543,10 @@ float nvgText(NVGcontext* ctx, float x, float y, const char* string, const char*
 		}
 		prevIter = iter;
 		if (onPixelGrid) {
-			c[0] = c[6] = q.x0*invPxRatio;
-			c[2] = c[4] = q.x1*invPxRatio;
-			c[1] = c[3] = q.y0*invPxRatio;
-			c[5] = c[7] = q.y1*invPxRatio;
+			nvg__turnPoint(&c[0],&c[1], axes, q.x0, q.y0, invPxRatio);
+			nvg__turnPoint(&c[2],&c[3], axes, q.x1, q.y0, invPxRatio);
+			nvg__turnPoint(&c[4],&c[5], axes, q.x1, q.y1, invPxRatio);
+			nvg__turnPoint(&c[6],&c[7], axes, q.x0, q.y1, invPxRatio);
 		} else {
 			nvgTransformPoint(&c[0],&c[1], state->xform, q.x0*invscale, q.y0*invscale);
 			nvgTransformPoint(&c[2],&c[3], state->xform, q.x1*invscale, q.y0*invscale);
