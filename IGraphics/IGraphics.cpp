@@ -1668,9 +1668,12 @@ void IGraphics::PopupHostContextMenuForParam(IControl* pControl, int paramIdx, f
       WalkAsHostMenu(contextMenu, pluginItemCount, addToHostMenu);
 
       // Not a strict count: a host may merge separators or count a submenu as one entry and still show them all.
-      const bool hostDroppedPluginItems = pluginItemCount > 0 && pVST3ContextMenu->getItemCount() == hostItemCount;
+      const bool hostKeptNoPluginItems = pVST3ContextMenu->getItemCount() == hostItemCount;
+      // Bitwig takes and counts the items but never shows them.
+      const bool hostHidesPluginItems = pVST3->GetHost() == kHostBitwig;
+      const bool showOwnMenu = pluginItemCount > 0 && (hostKeptNoPluginItems || hostHidesPluginItems);
 
-      if (!hostDroppedPluginItems)
+      if (!showOwnMenu)
       {
 #if defined OS_WIN || defined OS_LINUX
         const float scale = GetTotalScale();
@@ -1681,13 +1684,17 @@ void IGraphics::PopupHostContextMenuForParam(IControl* pControl, int paramIdx, f
       }
       else
       {
-        // The host dropped the plug-in's items (Bitwig does): the plug-in shows the menu, the host's items included.
+        // The plug-in's items first and the host's in one submenu: an editor is often too short for both in full.
         mHostItemsMenu.Clear();
         mHostItemsMenuActions.clear();
-        AddHostItems(*pVST3ContextMenu, hostItemCount, mHostItemsMenu, mHostItemsMenuActions);
-        if (mHostItemsMenu.NItems())
-          mHostItemsMenu.AddSeparator();
         AddPluginItems(contextMenu, mHostItemsMenu, mHostItemsMenuActions);
+        auto hostSubmenu = std::make_unique<IPopupMenu>();
+        AddHostItems(*pVST3ContextMenu, hostItemCount, *hostSubmenu, mHostItemsMenuActions);
+        if (hostSubmenu->NItems())
+        {
+          mHostItemsMenu.AddSeparator();
+          mHostItemsMenu.AddItem("Host", hostSubmenu.release());
+        }
         DoCreatePopupMenu(*pControl, mHostItemsMenu, IRECT(x, y, x, y), kNoValIdx, true);
       }
 
