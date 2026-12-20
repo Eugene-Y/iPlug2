@@ -433,11 +433,11 @@ void IGraphics::SetControlValueAfterPopupMenu(IPopupMenu* pMenu)
   if (!mInPopupMenu)
     return;
   
+  if (mIsContextMenu && RunHostItemsMenuChoice(pMenu))
+    return;
+
   if (mIsContextMenu)
-  {
-    if (!RunHostItemsMenuChoice(pMenu))
-      mInPopupMenu->OnContextSelection(pMenu ? pMenu->GetChosenItemIdx() : -1);
-  }
+    mInPopupMenu->OnContextSelection(pMenu ? pMenu->GetChosenItemIdx() : -1);
   else
     mInPopupMenu->OnPopupMenuSelection(!pMenu || pMenu->GetChosenItemIdx() == -1 ? nullptr : pMenu, mPopupMenuValIdx);
   
@@ -462,13 +462,13 @@ bool IGraphics::RunHostItemsMenuChoice(IPopupMenu* pMenu)
   if (mHostItemsMenuActions.empty())
     return false;
 
-  // Taken first: an action may open the next menu, which refills the list.
-  const HostMenuActions actions = std::move(mHostItemsMenuActions);
-  mHostItemsMenuActions.clear();
-
+  // A right click began no parameter edit, so none is ended here. The action runs last and nothing touches this
+  // IGraphics after it: a host's item may close the editor.
+  const HostMenuActions actions = std::exchange(mHostItemsMenuActions, {});
+  IControl& owner = *std::exchange(mInPopupMenu, nullptr);
   const IPopupMenu::Item* pChosen = pMenu ? pMenu->GetChosenItem() : nullptr;
   if (pChosen && pChosen->GetTag() >= 0 && pChosen->GetTag() < static_cast<int>(actions.size()))
-    actions[pChosen->GetTag()](*mInPopupMenu);
+    actions[pChosen->GetTag()](owner);
   return true;
 #else
   return false;
@@ -1667,7 +1667,10 @@ void IGraphics::PopupHostContextMenuForParam(IControl* pControl, int paramIdx, f
       };
       WalkAsHostMenu(contextMenu, pluginItemCount, addToHostMenu);
 
-      if (pVST3ContextMenu->getItemCount() - hostItemCount >= pluginItemCount)
+      // Not a strict count: a host may merge separators or count a submenu as one entry and still show them all.
+      const bool hostDroppedPluginItems = pluginItemCount > 0 && pVST3ContextMenu->getItemCount() == hostItemCount;
+
+      if (!hostDroppedPluginItems)
       {
 #if defined OS_WIN || defined OS_LINUX
         const float scale = GetTotalScale();
