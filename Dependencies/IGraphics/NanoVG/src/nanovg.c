@@ -2373,10 +2373,12 @@ static float nvg__quantize(float a, float d)
 	return ((int)(a / d + 0.5f)) * d;
 }
 
-// A uniform scale turned by a multiple of 90 degrees (vertical labels included): text drawn through it can sit on
-// whole device pixels. Rotation matrices built from sin/cos leave ~1e-8 where 0 belongs, hence the tolerance.
-// axes receives the turn without the scale, in xform layout, each entry -1, 0 or 1.
-static int nvg__getQuarterTurn(const float* t, float* axes)
+static const float nvg__maxFontScale = 4.0f;
+
+// A uniform scale turned by a multiple of 90 degrees, maybe mirrored: text drawn through it can sit on whole device
+// pixels. Rotations built from sin/cos leave a tiny residue where 0 belongs, hence the tolerance.
+// axes receives the transform without the scale, in xform layout, each entry -1, 0 or 1.
+static int nvg__getAxisAlignedScale(const float* t, float* axes)
 {
 	const float tolerance = 1e-5f;
 	float big = nvg__maxf(nvg__maxf(nvg__absf(t[0]), nvg__absf(t[1])), nvg__maxf(nvg__absf(t[2]), nvg__absf(t[3])));
@@ -2393,26 +2395,26 @@ static int nvg__getQuarterTurn(const float* t, float* axes)
 		else
 			return 0;
 	}
-	// A rotation, not a mirror or a projection onto one axis.
-	return axes[0] * axes[3] - axes[1] * axes[2] == 1.0f;
+	// Not a projection onto one axis: then axes is its own inverse transposed.
+	return nvg__absf(axes[0] * axes[3] - axes[1] * axes[2]) == 1.0f;
 }
 
-// Exact for a quarter-turned uniform scale, so text can be drawn on whole device pixels (nvgText). Any other
+// Exact for an axis-aligned uniform scale, so text can be drawn on whole device pixels (nvgText). Any other
 // rotation or skew keeps its rounding to 0.01: its average comes out a float step below 1 at e.g. 45 degrees, and
 // fontstash truncates the size it keys glyphs by.
 static float nvg__getFontScale(NVGstate* state)
 {
 	float axes[4];
 	float scale = nvg__getAverageScale(state->xform);
-	if (!nvg__getQuarterTurn(state->xform, axes))
+	if (!nvg__getAxisAlignedScale(state->xform, axes))
 		scale = nvg__quantize(scale, 0.01f);
-	return nvg__minf(scale, 4.0f);
+	return nvg__minf(scale, nvg__maxFontScale);
 }
 
-// Below the font scale's cap, fontstash's whole-pixel quads, turned by a quarter-turn, land on whole device pixels.
+// Below the font scale's cap, fontstash's whole-pixel quads, mapped through the axes, land on whole device pixels.
 static int nvg__textOnPixelGrid(NVGstate* state, float* axes)
 {
-	return nvg__getQuarterTurn(state->xform, axes) && nvg__getAverageScale(state->xform) == nvg__getFontScale(state);
+	return nvg__getAxisAlignedScale(state->xform, axes) && nvg__getAverageScale(state->xform) <= nvg__maxFontScale;
 }
 
 static void nvg__flushTextTexture(NVGcontext* ctx)

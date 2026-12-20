@@ -1246,7 +1246,7 @@ static void fons__getQuad(FONScontext* stash, FONSfont* font,
 
 	if (stash->params.flags & FONS_ZERO_TOPLEFT) {
 		rx = penX + xoff;
-		ry = (float)(int)(*y + yoff);
+		ry = floorf(*y + yoff);
 
 		q->x0 = rx;
 		q->y0 = ry;
@@ -1259,7 +1259,7 @@ static void fons__getQuad(FONScontext* stash, FONSfont* font,
 		q->t1 = y1 * stash->ith;
 	} else {
 		rx = penX + xoff;
-		ry = (float)(int)(*y - yoff);
+		ry = floorf(*y - yoff);
 
 		q->x0 = rx;
 		q->y0 = ry;
