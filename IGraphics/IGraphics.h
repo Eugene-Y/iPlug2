@@ -1862,9 +1862,10 @@ private:
   /** Expires with this editor; host context menu item targets hold it weakly. */
   std::shared_ptr<IGraphics*> mSelfForHostMenus = std::make_shared<IGraphics*>(this);
 
-  /** Shown instead of a host's parameter menu that dropped the plug-in's items: the host's items, then the
-   * plug-in's. Each choosable item's tag indexes its action in mHostItemsMenuActions, which the menu's completion
-   * runs and clears. The menu itself stays until the next one: a menu control may still draw it while fading out. */
+  /** Shown instead of a host's parameter menu that would not show the plug-in's items: the plug-in's items, then
+   * the host's in a submenu. Each choosable item's tag indexes its action in mHostItemsMenuActions, which the
+   * menu's completion runs and clears. The menu itself stays until the next one: a menu control may still draw it
+   * while fading out. */
   IPopupMenu mHostItemsMenu;
   std::vector<std::function<void(IControl& owner)>> mHostItemsMenuActions;
 #endif
