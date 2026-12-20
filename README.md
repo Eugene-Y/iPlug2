@@ -2,6 +2,16 @@
 
 ### C++ audio plug-in framework for desktop, iOS, visionOS and web
 
+## This fork (`hvoya` branch): Windows, macOS and Linux
+
+All three desktop platforms are supported. Linux support is this fork's, not upstream iPlug2's — report Linux problems here.
+
+On Linux:
+- CLAP, VST3 and the standalone APP, with an IGraphics UI on X11 (NanoVG/OpenGL 2 by default, or Skia).
+- Built with CMake and GCC (not clang). VST3 needs VST3 SDK 3.8 or newer: `Dependencies/IPlug/download-vst3-sdk.sh` fetches 3.8.1, used on every platform.
+- Binaries need the build machine's glibc or newer: build releases on the oldest distribution they must run on (Ubuntu 22.04, glibc 2.35).
+- Setup, debugging, release packaging and known host issues: [Documentation/linux-development.md](Documentation/linux-development.md).
+
 [![Build Status](https://dev.azure.com/iplug2/iPlug2/_apis/build/status/iPlug2?branchName=master)](https://dev.azure.com/iplug2/iPlug2/_build/latest?definitionId=2&branchName=master)
 
 iPlug 2 is a simple-to-use C++ framework for developing cross-platform audio plug-ins/apps and targeting multiple plug-in APIs with the same minimalistic code. It abstracts an audio plug-in (IPlug) and its drawing engine/GUI toolkit (IGraphics). IGraphics is a simple graphics abstraction layer with good performance which contains a collection of common controls well suited for audio plug-ins, either using bitmap or vector graphics. IGraphics can use [NanoVG](https://github.com/memononen/nanovg) or [Skia](https://skia.org/) as the drawing backend, providing many options depending on your requirements. Alternatively, iPlug2 can be used with other UI toolkits. [Examples](https://github.com/iPlug2/iPlug2/tree/master/Examples) are included showing how you can use technologies such as HTML/CSS or SwiftUI on top of a C++ DSP layer.
