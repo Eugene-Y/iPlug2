@@ -1,0 +1,27 @@
+#0  0x0000f2b9a52fbd90 in clock_nanosleep () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000f2b9a53060bc in nanosleep () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000f2b9a532b5b8 in usleep () at /lib/aarch64-linux-gnu/libc.so.6
+#3  0x0000f2b9a51b0598 in ??? () at /opt/REAPER/libSwell.so
+#4  0x00000000009fab34 in ??? ()
+#5  0x00000000009fe01c in ??? ()
+#6  0x00000000009fe054 in ??? ()
+#7  0x0000f2b994d42c20 in iplug::igraphics::IGraphics::PopupHostContextMenuForParam (this=0x340c2130, pControl=0x37455a80, paramIdx=0, x=322, y=232) at /Volumes/Storage/code/IPlug2-T-042/IGraphics/IGraphics.cpp:1555
+#8  0x0000f2b994d40d90 in iplug::igraphics::IGraphics::OnMouseDown (this=0x340c2130, points=std::vector of length 1, capacity 1 = {...}) at /Volumes/Storage/code/IPlug2-T-042/IGraphics/IGraphics.cpp:1117
+#9  0x0000f2b994db4424 in iplug::igraphics::IGraphicsLinux::HandleButton (this=0x340c2130, event=...) at /Volumes/Storage/code/IPlug2-T-042/IGraphics/Platforms/IGraphicsLinux.cpp:1183
+#10 0x0000f2b994db3ed0 in iplug::igraphics::IGraphicsLinux::HandleXEvent (this=0x340c2130, event=...) at /Volumes/Storage/code/IPlug2-T-042/IGraphics/Platforms/IGraphicsLinux.cpp:1096
+#11 0x0000f2b994db3490 in iplug::igraphics::IGraphicsLinux::ProcessXEvents (this=0x340c2130) at /Volumes/Storage/code/IPlug2-T-042/IGraphics/Platforms/IGraphicsLinux.cpp:955
+#12 0x0000f2b994db302c in iplug::igraphics::IGraphicsLinux::OnXConnectionReadable (this=0x340c2130, flags=1) at /Volumes/Storage/code/IPlug2-T-042/IGraphics/Platforms/IGraphicsLinux.cpp:908
+#13 0x0000f2b994db1a28 in operator() (__closure=0x37472638, flags=1) at /Volumes/Storage/code/IPlug2-T-042/IGraphics/Platforms/IGraphicsLinux.cpp:757
+#14 0x0000f2b994dbd280 in std::__invoke_impl<void, iplug::igraphics::IGraphicsLinux::OpenWindow(void*)::<lambda(int, int)>&, int, int>(std::__invoke_other, struct {...} &) (__f=...) at /usr/include/c++/13/bits/invoke.h:61
+#15 0x0000f2b994dbc6a8 in std::__invoke_r<void, iplug::igraphics::IGraphicsLinux::OpenWindow(void*)::<lambda(int, int)>&, int, int>(struct {...} &) (__fn=...) at /usr/include/c++/13/bits/invoke.h:111
+#16 0x0000f2b994dbbe18 in std::_Function_handler<void(int, int), iplug::igraphics::IGraphicsLinux::OpenWindow(void*)::<lambda(int, int)> >::_M_invoke(const std::_Any_data &, int &&, int &&) (__functor=..., __args#0=@0xfffffb33b6a4: 7, __args#1=@0xfffffb33b6a0: 1) at /usr/include/c++/13/bits/std_function.h:290
+#17 0x0000f2b994cde9a0 in std::function<void(int, int)>::operator() (this=0x37472638, __args#0=7, __args#1=1) at /usr/include/c++/13/bits/std_function.h:591
+#18 0x0000f2b994cdc5a8 in iplug::HostLoop::Dispatch (this=0x329d5bd8, isFd=true, handle=870047280, fdFlags=1) at /Volumes/Storage/code/IPlug2-T-042/IPlug/Linux/IPlugLinuxHostLoop.cpp:235
+#19 0x0000f2b994c6a538 in iplug::VST3RunLoopHandler::Dispatch (this=0x33dbde30, isFd=true, flags=1) at /Volumes/Storage/code/IPlug2-T-042/IPlug/Linux/IPlugLinuxHostLoopVST3.h:81
+#20 0x0000f2b994c6a358 in iplug::VST3RunLoopHandler::onFDIsSet (this=0x33dbde30) at /Volumes/Storage/code/IPlug2-T-042/IPlug/Linux/IPlugLinuxHostLoopVST3.h:43
+#21 0x0000000000a17fa8 in ??? ()
+#22 0x0000f2b9a519ed9c in ??? () at /opt/REAPER/libSwell.so
+#23 0x000000000040b68c in ??? ()
+#24 0x0000f2b9a52684c4 in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#25 0x0000f2b9a5268598 in __libc_start_main () at /lib/aarch64-linux-gnu/libc.so.6
+#26 0x0000000000418ee8 in _start ()

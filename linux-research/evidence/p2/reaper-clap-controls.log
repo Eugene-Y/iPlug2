@@ -1,0 +1,38 @@
+REAPER up: REAPER v7.82 - EVALUATION LICENSE
+REAPER pid 2780
+add 0
+--- closed: hits by symbol, thread (main = lwp 2780), object
+    112 HIT IPlugControls::OnIdle lwp=2780 this=0x1fd39660
+    113 HIT iplug::IPlugAPIBase::OnTimer lwp=2780 this=0x1fd39660
+shown
+--- open: hits by symbol, thread (main = lwp 2780), object
+    112 HIT IPlugControls::OnIdle lwp=2780 this=0x1fd39660
+    112 HIT iplug::IPlugAPIBase::OnTimer lwp=2780 this=0x1fd39660
+closed
+--- reclose: hits by symbol, thread (main = lwp 2780), object
+    113 HIT IPlugControls::OnIdle lwp=2780 this=0x1fd39660
+    113 HIT iplug::IPlugAPIBase::OnTimer lwp=2780 this=0x1fd39660
+add2 0
+--- two: hits by symbol, thread (main = lwp 2780), object
+    111 HIT IPlugControls::OnIdle lwp=2780 this=0x1fd39660
+    111 HIT IPlugControls::OnIdle lwp=2780 this=0x2142c490
+    111 HIT iplug::IPlugAPIBase::OnTimer lwp=2780 this=0x1fd39660
+    111 HIT iplug::IPlugAPIBase::OnTimer lwp=2780 this=0x2142c490
+--- latency: REAPER pdc of track 1 fx 0 (editor closed)
+pdc 0
+pdc 0
+pdc 0
+pdc 0
+pdc 0
+pdc 0
+pdc 0
+pdc 0
+--- churn: 50x add/delete on track 3
+track3
+threads 14 -> 14, fds 6 -> 6, trace: '' -> 'live registrations in module=2', backends installed in total: 52
+--- after-churn: hits by symbol, thread (main = lwp 2780), object
+     82 HIT IPlugControls::OnIdle lwp=2780 this=0x1fd39660
+     82 HIT IPlugControls::OnIdle lwp=2780 this=0x2142c490
+     82 HIT iplug::IPlugAPIBase::OnTimer lwp=2780 this=0x1fd39660
+     82 HIT iplug::IPlugAPIBase::OnTimer lwp=2780 this=0x2142c490
+RESULT: PASS

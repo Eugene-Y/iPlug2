@@ -9,6 +9,9 @@
 # Plugin deployment configuration for iPlug2
 # Supports symlink and copy deployment to standard system directories
 
+# Capture script directory at include time (CMAKE_CURRENT_LIST_DIR changes inside functions)
+set(_IPLUG_DEPLOY_SCRIPT_DIR "${CMAKE_CURRENT_LIST_DIR}" CACHE INTERNAL "")
+
 #------------------------------------------------------------------------
 # Options
 #------------------------------------------------------------------------
@@ -94,6 +97,8 @@ function(iplug_get_default_deploy_path format)
     elseif(format STREQUAL "APP")
       # Leave APP in build directory on Linux
       set(default_path "")
+    elseif(format STREQUAL "REAPEREXT")
+      set(default_path "$ENV{HOME}/.config/REAPER/UserPlugins")
     else()
       message(WARNING "[iPlug2] Unknown plugin format: ${format}")
       return()
@@ -166,6 +171,17 @@ function(_iplug_copy_plugin target source_path dest_dir plugin_name is_bundle)
       COMMAND ${CMAKE_COMMAND} -E copy "${source_path}" "${dest_path}"
       COMMENT "[iPlug2] Deploying ${plugin_name} (copy)"
     )
+    # Flat plug-ins (CLAP/APP on Linux) carry their resources in <Name>.resources/ beside them
+    get_filename_component(_source_dir "${source_path}" DIRECTORY)
+    get_filename_component(_stem "${plugin_name}" NAME_WE)
+    set(_res_src "${_source_dir}/${_stem}.resources")
+    set(_res_dst "${dest_dir}/${_stem}.resources")
+    add_custom_command(TARGET ${target} POST_BUILD
+      COMMAND ${CMAKE_COMMAND}
+        -Dsrc=${_res_src} -Ddst=${_res_dst}
+        -P ${_IPLUG_DEPLOY_SCRIPT_DIR}/CopyIfExists.cmake
+      COMMENT "[iPlug2] Deploying resources -> ${_res_dst}"
+    )
   endif()
 endfunction()
 
@@ -226,6 +242,8 @@ function(iplug_deploy_target target format project_name)
   elseif(format STREQUAL "REAPEREXT")
     if(APPLE)
       set(plugin_name "${project_name}.dylib")
+    elseif(UNIX)
+      set(plugin_name "${project_name}.so")
     else()
       set(plugin_name "${project_name}.dll")
     endif()

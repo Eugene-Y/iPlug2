@@ -34,6 +34,7 @@
 #include <limits>
 #include <memory>
 #include <optional>
+#include <atomic>
 
 #include "wdltypes.h"
 #include "wdlstring.h"
@@ -58,6 +59,9 @@
   #define DEFAULT_OUTPUT_DEV "Built-in Output"
 #elif defined(OS_LINUX)
   #include "IPlugSWELL.h"
+  #define SLEEP(milliseconds) usleep((unsigned long)(milliseconds * 1000.0))
+  #define DEFAULT_INPUT_DEV "default"
+  #define DEFAULT_OUTPUT_DEV "default"
 #endif
 
 #include "RtAudio.h"
@@ -74,6 +78,10 @@ const int kNumBufferSizeOptions = 11;
 const std::string kBufferSizeOptions[kNumBufferSizeOptions] = {"32", "64", "96", "128", "192", "256", "512", "1024", "2048", "4096", "8192" };
 const int kDeviceDS = 0; const int kDeviceCoreAudio = 0; const int kDeviceAlsa = 0;
 const int kDeviceASIO = 1; const int kDeviceJack = 1;
+const int kDevicePulse = 2;
+#ifdef OS_LINUX
+const char* const kAudioDriverNames[] = {"ALSA", "JACK", "PulseAudio"}; // indexed by AppState::mAudioDriverType
+#endif
 extern UINT gSCROLLMSG;
 
 class IPlugAPP;
@@ -106,7 +114,11 @@ public:
     , mAudioOutDev(DEFAULT_OUTPUT_DEV)
     , mMidiInDev(OFF_TEXT)
     , mMidiOutDev(OFF_TEXT)
+#ifdef OS_LINUX
+    , mAudioDriverType(kDevicePulse) // ALSA's duplex through PipeWire, today's desktop default, underruns all the time
+#else
     , mAudioDriverType(0) // DirectSound / CoreAudio by default
+#endif
     , mBufferSize(512)
     , mAudioSR(44100)
     , mMidiInChan(0)
@@ -232,7 +244,43 @@ public:
   static WDL_DLGRET MainDlgProc(HWND hwndDlg, UINT uMsg, WPARAM wParam, LPARAM lParam);
 
   IPlugAPP* GetPlug() { return mIPlug.get(); }
+
+#ifdef OS_LINUX
+  /** @return Why the last attempt to start audio failed, empty when it started */
+  const char* GetAudioOffReason() const { return mAudioOffReason.Get(); }
+
+  /** JACK MIDI goes with the JACK audio driver, the ALSA sequencer with the others: RecreateMidi when the audio
+   * driver's MIDI API differs from the current one. */
+  void TryToChangeMidiApi();
+  /** Call before restarting the audio. Stopped JACK audio may mean the server went away, and the MIDI clients died
+   * with it while still reporting their ports open, so on JACK they are recreated. */
+  void RecreateJackMidiIfAudioStopped();
+  /** Reopens the saved MIDI ports, so that ones which appeared or came back connect, e.g. JACK's once its server runs */
+  void ReselectSavedMidiPorts();
+  void RefreshMidiControls(HWND hwndDlg);
+
+  /** RtMidi's JACK output queues what it is sent while no port is open, and writes the whole backlog into one
+   * cycle's buffer when a port opens: past the buffer's end once there is enough of it. */
+  bool IsMidiOutPortOpen() const { return mMidiOutPortOpen; }
+
+  bool IsAudioRunning() const { return mDAC && mDAC->isStreamRunning(); }
+#endif
+
 private:
+  void HandleMissingMidiPort(WDL_String& portName);
+
+#ifdef OS_LINUX
+  /** Closes the MIDI ports, recreates the RtMidi objects on the audio driver's API and reselects the saved ports
+   * (missing ones stay saved, closed). Call while the audio is stopped: the audio thread sends to mMidiOut. */
+  void RecreateMidi();
+  void ReselectSavedMidiPort(ERoute direction, RtMidi* pMidi, const WDL_String& portName);
+  void UseSampleRateTheDeviceSupports(uint32_t outputID);
+  void ReportAudioOff(const char* reason);
+
+  WDL_String mAudioOffReason;
+  std::atomic<bool> mMidiOutPortOpen = false;
+#endif
+
   std::unique_ptr<IPlugAPP> mIPlug = nullptr;
   std::unique_ptr<RtAudio> mDAC = nullptr;
   std::unique_ptr<RtMidiIn> mMidiIn = nullptr;

@@ -116,7 +116,28 @@ if(NOT TARGET iPlug2::IPlug)
       "-framework Foundation"
     )
   elseif(UNIX AND NOT APPLE AND NOT EMSCRIPTEN)
-    message("Error - Linux not yet supported")
+    # WDL assumes signed char; ARM Linux defaults to unsigned char
+    # Force-include stdlib.h before any translation unit: WDL's heapbuf.h uses
+    # malloc/free/realloc without including stdlib.h itself, and they aren't
+    # pulled in transitively on GCC (unlike Clang on macOS).
+    target_compile_options(iPlug2::IPlug INTERFACE
+      -fsigned-char
+      -include stdlib.h
+      # VST2/FXP preset magic uses multi-character character constants ('CcnK', 'FxCk', etc.)
+      # intentionally — these are 4CC codes, not programmer errors.
+      -Wno-multichar
+    )
+    target_compile_definitions(iPlug2::IPlug INTERFACE OS_LINUX)
+    # --no-undefined: a plug-in .so must not defer missing symbols to dlopen time in the host.
+    target_link_options(iPlug2::IPlug INTERFACE -static-libstdc++ -static-libgcc LINKER:--no-undefined)
+    target_link_libraries(iPlug2::IPlug INTERFACE pthread dl)
+    target_sources(iPlug2::IPlug INTERFACE
+      ${IPLUG_DIR}/Linux/IPlugLinuxDBus.cpp
+      ${IPLUG_DIR}/Linux/IPlugLinuxHostLoop.cpp
+      ${IPLUG_DIR}/Linux/IPlugLinuxPaths.cpp
+      ${IPLUG_DIR}/Linux/IPlugLinuxSubprocess.cpp
+      ${IPLUG_DIR}/Linux/IPlugLinuxTimer.cpp
+    )
   endif()
 
   # Generate PkgInfo file for macOS bundles (used by VST2, CLAP, etc.)
@@ -278,6 +299,14 @@ if(NOT TARGET iPlug2::Extras::IWebViewControl)
     target_sources(iPlug2::Extras::IWebViewControl INTERFACE
       $<TARGET_OBJECTS:iPlug2_Extras_IWebViewControl_obj>
     )
+  elseif(UNIX AND NOT APPLE)
+    target_sources(iPlug2::Extras::IWebViewControl INTERFACE
+      ${IPLUG_DIR}/Extras/WebView/IPlugWebView_linux.cpp
+    )
+    find_package(X11 REQUIRED)
+    target_include_directories(iPlug2::Extras::IWebViewControl INTERFACE ${X11_INCLUDE_DIR})
+    target_link_libraries(iPlug2::Extras::IWebViewControl INTERFACE ${X11_LIBRARIES})
+    include(${CMAKE_CURRENT_LIST_DIR}/Linux/WebViewHelper.cmake)
   endif()
 
   target_include_directories(iPlug2::Extras::IWebViewControl INTERFACE
@@ -292,3 +321,19 @@ if(NOT TARGET iPlug2::Extras::IWebViewControl)
 
   target_link_libraries(iPlug2::Extras::IWebViewControl INTERFACE iPlug2::IPlug)
 endif()
+# A Linux plug-in .so shares one flat symbol namespace with the host and every other plug-in, so
+# it must export only its entry points: otherwise its static libstdc++ / WDL / SDK symbols can
+# interpose on (or be interposed by) another module's copies.
+set(IPLUG2_LINUX_EXPORT_MAPS_DIR ${CMAKE_CURRENT_LIST_DIR}/Linux)
+function(iplug_linux_restrict_exports target export_map)
+  set_target_properties(${target} PROPERTIES
+    C_VISIBILITY_PRESET hidden
+    CXX_VISIBILITY_PRESET hidden
+    VISIBILITY_INLINES_HIDDEN ON
+    LINK_DEPENDS ${export_map}
+  )
+  target_link_options(${target} PRIVATE
+    "LINKER:--version-script=${export_map}"
+    "LINKER:--exclude-libs,ALL"
+  )
+endfunction()

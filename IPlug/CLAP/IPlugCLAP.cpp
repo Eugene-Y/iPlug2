@@ -16,6 +16,10 @@
 #include "plugin.hxx"
 #include "host-proxy.hxx"
 
+#ifdef OS_LINUX
+#include "Linux/IPlugLinuxHostLoopCLAP.h"
+#endif
+
 // TODO - respond to situations in which parameters can't be pushed (search try_push)
 // Keep in the queue or discard?? - up to us?
 
@@ -51,6 +55,9 @@ IPlugCLAP::IPlugCLAP(const InstanceInfo& info, const Config& config)
   
   SetHost(info.mHost->name, version);
   CreateTimer();
+#ifdef OS_LINUX
+  CLAPHostLoopDestroyHook<IPlugCLAP, ClapPluginHelper>::Install(*this);
+#endif
 }
 
 uint32_t IPlugCLAP::tailGet() const noexcept
@@ -163,7 +170,11 @@ bool IPlugCLAP::SendSysEx(const ISysEx& msg)
 bool IPlugCLAP::init() noexcept
 {
   SetDefaultConfig();
-  
+
+#ifdef OS_LINUX
+  GetHostLoop().SetBackend(CLAPHostLoopBackend::Make(GetHostLoop(), GetClapHost().host()));
+#endif
+
   return true;
 }
 
@@ -894,6 +905,8 @@ bool IPlugCLAP::guiIsApiSupported(const char* api, bool isFloating) noexcept
   return !isFloating && !strcmp(api, CLAP_WINDOW_API_COCOA);
 #elif defined OS_WIN
   return !isFloating && !strcmp(api, CLAP_WINDOW_API_WIN32);
+#elif defined OS_LINUX
+  return !isFloating && !strcmp(api, CLAP_WINDOW_API_X11);
 #else
 #error Not Implemented!
 #endif
@@ -905,6 +918,10 @@ bool IPlugCLAP::guiSetParent(const clap_window* pWindow) noexcept
   return GUIWindowAttach(pWindow->cocoa);
 #elif defined OS_WIN
   return GUIWindowAttach(pWindow->win32);
+#elif defined OS_LINUX
+  if (!pWindow || !pWindow->api || strcmp(pWindow->api, CLAP_WINDOW_API_X11) != 0 || !pWindow->x11)
+    return false;
+  return GUIWindowAttach((void*)(uintptr_t)pWindow->x11);
 #else
 #error Not Implemented!
 #endif
@@ -917,6 +934,10 @@ bool IPlugCLAP::implementsGui() const noexcept
 
 bool IPlugCLAP::guiCreate(const char* api, bool isFloating) noexcept
 {
+#ifdef OS_LINUX
+  if (HasUI())
+    UpdateEditorSizeForScreenScale();
+#endif
   return HasUI();
 }
 
@@ -993,7 +1014,13 @@ bool IPlugCLAP::GUIWindowAttach(void* pWindow) noexcept
 {
   if (HasUI())
   {
+#ifdef OS_LINUX
+    // The editor can fail to open (no libGL, no GLX visual): the host then shows its own UI, not an empty frame.
+    if (!OpenWindow(pWindow))
+      return false;
+#else
     OpenWindow(pWindow);
+#endif
     mWindow = pWindow;
     mGUIOpen = true;
     return true;

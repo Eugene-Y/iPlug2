@@ -15,6 +15,8 @@ include(${IPLUG2_DIR}/iPlug2.cmake)
 # See iPlug2/Scripts/cmake/IGraphics.cmake for all options
 
 find_package(iPlug2 REQUIRED)
+include(${IPLUG2_DIR}/hvoya/hvoya.cmake)
+hvoya_add_utils(${PROJECT_NAME}-hvoya ${PROJECT_NAME})
 
 # Build all formats except AUv3 (AUv3 is opt-in)
 # To include AUv3: FORMATS ALL_AUV3
@@ -22,8 +24,13 @@ find_package(iPlug2 REQUIRED)
 iplug_add_plugin(${PROJECT_NAME}
   SOURCES
     IPlugEffect.cpp
-    IPlugEffect.h
+    IPlugEffectUI.cpp
+    IPlugEffect.hpp
     resources/resource.h
   RESOURCES
     resources/fonts/Roboto-Regular.ttf
+    resources/fonts/RobotoMono-Regular.ttf
+    resources/img/hvoya_logo_white_single.svg
+  LINK
+    ${PROJECT_NAME}-hvoya
 )

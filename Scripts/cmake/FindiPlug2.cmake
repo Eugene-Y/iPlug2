@@ -231,7 +231,7 @@ function(iplug_configure_target target target_type project_name)
 
   # Auto-deploy main plugin formats (skip AUv3 intermediate targets)
   set(DEPLOYABLE_TYPES APP VST2 VST3 CLAP AUv2 AAX)
-  if(${target_type} IN_LIST DEPLOYABLE_TYPES)
+  if(${target_type} IN_LIST DEPLOYABLE_TYPES AND NOT _IPLUG_DEFER_DEPLOY)
     iplug_deploy_target(${target} ${target_type} ${project_name})
   endif()
 

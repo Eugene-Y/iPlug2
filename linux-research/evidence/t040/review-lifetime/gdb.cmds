@@ -1,0 +1,20 @@
+set pagination off
+set breakpoint pending on
+handle SIGPIPE nostop noprint
+handle SIG32 nostop noprint
+handle SIG33 nostop noprint
+break iplug::igraphics::IGraphics::~IGraphics
+commands
+silent
+echo \n=== ~IGraphics\n
+bt 14
+continue
+end
+break HostContextMenuTarget::~HostContextMenuTarget
+commands
+silent
+echo \n=== ~HostContextMenuTarget\n
+bt 8
+continue
+end
+continue

@@ -76,6 +76,12 @@ if(NOT TARGET iPlug2::ReaperExt)
       "-undefined dynamic_lookup"
       iPlug2::IPlug
     )
+  elseif(UNIX AND NOT APPLE)
+    # As on macOS: REAPER provides SWELL, and the generic module stub binds to it through SWELL_dllMain.
+    target_include_directories(iPlug2::ReaperExt INTERFACE ${SWELL_DIR})
+    target_sources(iPlug2::ReaperExt INTERFACE "${SWELL_DIR}/swell-modstub-generic.cpp")
+    target_compile_definitions(iPlug2::ReaperExt INTERFACE SWELL_PROVIDED_BY_APP)
+    target_link_libraries(iPlug2::ReaperExt INTERFACE iPlug2::IPlug)
   endif()
 endif()
 
@@ -134,6 +140,22 @@ function(iplug_configure_reaperext target project_name)
       "LINKER:-exported_symbol,_ReaperPluginEntry"
       "LINKER:-exported_symbol,_SWELL_dllMain"
     )
+  elseif(UNIX AND NOT APPLE)
+    set(REAPER_EXT_OUTPUT_DIR "${CMAKE_BINARY_DIR}/out")
+    set_target_properties(${target} PROPERTIES
+      OUTPUT_NAME "${reaper_ext_name}"
+      LIBRARY_OUTPUT_DIRECTORY "${REAPER_EXT_OUTPUT_DIR}"
+      LIBRARY_OUTPUT_DIRECTORY_DEBUG "${REAPER_EXT_OUTPUT_DIR}"
+      LIBRARY_OUTPUT_DIRECTORY_RELEASE "${REAPER_EXT_OUTPUT_DIR}"
+      SUFFIX ".so"
+      PREFIX ""
+    )
+    iplug_linux_restrict_exports(${target} ${IPLUG2_LINUX_EXPORT_MAPS_DIR}/reaperext-exports.map)
+    # A bare module's web view finds its helper in <stem>.resources/ beside it
+    get_target_property(_links ${target} LINK_LIBRARIES)
+    if(_links AND "iPlug2::WebView" IN_LIST _links AND COMMAND iplug_linux_bundle_webview_helper)
+      iplug_linux_bundle_webview_helper(${target} "${REAPER_EXT_OUTPUT_DIR}/${reaper_ext_name}.resources")
+    endif()
   endif()
 
   # Auto-deploy to REAPER UserPlugins if enabled

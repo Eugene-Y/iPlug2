@@ -99,13 +99,41 @@ void IPlugEffect::OnIdle() {
 	_midiCCMediator.OnIdle();
 	if (_midiCCMediator.takeUIDirty()) // a CC just bound by learning: update the CC# indicators
 		_midiCCMediator.refreshUI();
+
+	#ifdef IPLUG_TEST_LATENCY_FROM_IDLE
+		testLatencyFromIdle();
+	#endif
 }
 
 
 void IPlugEffect::OnActivate (bool enable) {
 	//LOGD << "OnActivate " << enable;
+    #ifdef IPLUG_TEST_LATENCY_FROM_IDLE
+        _testInActivate = true;
+    #endif
     OnIdle();
+    #ifdef IPLUG_TEST_LATENCY_FROM_IDLE
+        _testInActivate = false;
+    #endif
 }
+
+
+#ifdef IPLUG_TEST_LATENCY_FROM_IDLE
+    // Linux port test (P2): the latency must reach the host from the main thread with the editor closed.
+    void IPlugEffect::testLatencyFromIdle() {
+        // Hosts livelock on a latency change from inside setActive, which also calls OnIdle.
+        if (_testInActivate || ++_testIdleTicks % 50 != 0)
+            return;
+        const int latency = GetLatency() == 0 ? 256 : 0;
+        fprintf (stderr, "IPLUG_TEST SetLatency(%d) from OnIdle tid=%ld ui=%d\n", latency, iplug::HostLoopThreadId(), GetUI() != nullptr);
+        SetLatency (latency);
+        #ifdef IPLUG_TEST_EDIT_FROM_IDLE // a host edit from OnIdle as well, as a MIDI CC mediator makes them
+            BeginInformHostOfParamChangeFromUI (par_master_mix);
+            SetParameterValue (par_master_mix, latency ? 0.9 : 1.0);
+            EndInformHostOfParamChangeFromUI (par_master_mix);
+        #endif
+    }
+#endif
 
 
 void IPlugEffect::OnReset() {

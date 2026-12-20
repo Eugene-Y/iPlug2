@@ -15,6 +15,11 @@
 
 #include "IPlugStructs.h"
 
+#ifdef OS_LINUX
+#include "Linux/IPlugLinuxHostLoopVST3.h"
+#include "Linux/IPlugLinuxVST3HostThread.h"
+#endif
+
 /** IPlug VST3 View  */
 template <class T>
 class IPlugVST3View : public Steinberg::CPluginView
@@ -25,6 +30,10 @@ public:
   : mOwner(owner)
   {
     mOwner.addRef();
+#ifdef OS_LINUX
+    if (mOwner.HasUI())
+      mOwner.UpdateEditorSizeForScreenScale();
+#endif
   }
   
   ~IPlugVST3View()
@@ -45,6 +54,9 @@ public:
       
 #elif defined OS_MAC
       if (strcmp(type, Steinberg::kPlatformTypeNSView) == 0)
+        return Steinberg::kResultTrue;
+#elif defined OS_LINUX
+      if (strcmp(type, Steinberg::kPlatformTypeX11EmbedWindowID) == 0)
         return Steinberg::kResultTrue;
 #endif
     }
@@ -119,6 +131,18 @@ public:
         pView = mOwner.OpenWindow(pParent);
       else // Carbon
         return Steinberg::kResultFalse;
+#elif defined OS_LINUX
+      if (strcmp(type, Steinberg::kPlatformTypeX11EmbedWindowID) != 0)
+        return Steinberg::kResultFalse;
+      iplug::VST3HostThread::Call hostCall(mOwner.GetHostThread(), iplug::VST3HostThread::kSendDeferred);
+      // Before OpenWindow: the window registers its timers and X fd on the loop chosen here.
+      mOwner.GetHostLoopSelector().SetFrame(plugFrame);
+      pView = mOwner.OpenWindow(pParent);
+      if (!pView) // no libGL or no GLX visual: let the host show its own UI
+      {
+        mOwner.GetHostLoopSelector().SetFrame(nullptr);
+        return Steinberg::kResultFalse;
+      }
 #endif
       return Steinberg::kResultTrue;
     }
@@ -129,14 +153,22 @@ public:
   Steinberg::tresult PLUGIN_API removed() override
   {
     if (mOwner.HasUI())
+    {
+#ifdef OS_LINUX
+      iplug::VST3HostThread::Call hostCall(mOwner.GetHostThread(), iplug::VST3HostThread::kSendDeferred);
+#endif
       mOwner.CloseWindow();
+#ifdef OS_LINUX
+      mOwner.GetHostLoopSelector().SetFrame(nullptr);
+#endif
+    }
     
     return CPluginView::removed();
   }
 
   Steinberg::tresult PLUGIN_API setContentScaleFactor(ScaleFactor factor) override
   {
-#ifdef OS_WIN
+#if defined OS_WIN || defined OS_LINUX
     mOwner.SetScreenScale(factor);
 #endif
 

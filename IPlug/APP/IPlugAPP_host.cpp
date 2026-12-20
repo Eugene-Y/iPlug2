@@ -15,6 +15,13 @@
 #include "win32_utf8.h"
 #endif
 
+#ifdef OS_LINUX
+#include <gdk/gdkx.h>
+#include <algorithm>
+#include <filesystem>
+#include "IPlugPaths.h"
+#endif
+
 #include "IPlugLogger.h"
 
 using namespace iplug;
@@ -75,7 +82,29 @@ bool IPlugAPPHost::Init()
 
 bool IPlugAPPHost::OpenWindow(HWND pParent)
 {
+#ifdef OS_LINUX
+  // pParent is a SWELL HWND (heap pointer, not an X11 Window).
+  // Extract the underlying X11 window so IGraphicsLinux can embed into it.
+  GdkWindow* gdkWnd = pParent ? static_cast<GdkWindow*>(SWELL_GetOSWindow(pParent, "GdkWindow")) : nullptr;
+  void* x11Parent = gdkWnd ? (void*)(uintptr_t)GDK_WINDOW_XID(gdkWnd) : nullptr;
+  void* pView = mIPlug->OpenWindow(x11Parent);
+  if (pView && gdkWnd)
+  {
+    // SWELL draws the menu bar into the same X window, so the editor's child window goes below it. Both
+    // positions from SWELL's own record of the window: GetWindowRect() asks the X server, which may not have
+    // the window's latest move yet (seen when it is resized before this).
+    POINT clientOrigin { 0, 0 };
+    ClientToScreen(pParent, &clientOrigin);
+    RECT windowRect;
+    GetWindowContentViewRect(pParent, &windowRect);
+    Display* pDisplay = GDK_WINDOW_XDISPLAY(gdkWnd);
+    XMoveWindow(pDisplay, (Window)(uintptr_t)pView, clientOrigin.x - windowRect.left, clientOrigin.y - windowRect.top);
+    XFlush(pDisplay);
+  }
+  return pView != nullptr;
+#else
   return mIPlug->OpenWindow(pParent) != nullptr;
+#endif
 }
 
 void IPlugAPPHost::CloseWindow()
@@ -91,8 +120,23 @@ bool IPlugAPPHost::InitState()
   mINIPath.SetFormatted(MAX_PATH_LEN, "%s\\%s\\", strPath, BUNDLE_NAME);
 #elif defined OS_MAC
   mINIPath.SetFormatted(MAX_PATH_LEN, "%s/Library/Application Support/%s/", getenv("HOME"), BUNDLE_NAME);
-#else
-  #error NOT IMPLEMENTED
+#elif defined OS_LINUX
+  // Without a settings folder the APP still runs, on defaults that are not saved.
+  INIPath(mINIPath, BUNDLE_NAME);
+  std::error_code error;
+  if (mINIPath.GetLength())
+    std::filesystem::create_directories(mINIPath.Get(), error);
+  else
+    error = std::make_error_code(std::errc::no_such_file_or_directory);
+
+  if (error)
+  {
+    fprintf(stderr, "%s: settings will not be saved, no settings folder '%s': %s\n", BUNDLE_NAME, mINIPath.Get(), error.message().c_str());
+    mINIPath.Set("");
+    return true;
+  }
+
+  mINIPath.Append("/");
 #endif
 
   struct stat st;
@@ -107,7 +151,7 @@ bool IPlugAPPHost::InitState()
     {
       DBGMSG("Reading ini file from %s\n", mINIPath.Get());
       
-      mState.mAudioDriverType = GetPrivateProfileInt("audio", "driver", 0, mINIPath.Get());
+      mState.mAudioDriverType = GetPrivateProfileInt("audio", "driver", mState.mAudioDriverType, mINIPath.Get());
 
       GetPrivateProfileString("audio", "indev", "Built-in Input", buf, STRBUFSZ, mINIPath.Get()); mState.mAudioInDev.Set(buf);
       GetPrivateProfileString("audio", "outdev", "Built-in Output", buf, STRBUFSZ, mINIPath.Get()); mState.mAudioOutDev.Set(buf);
@@ -154,6 +198,8 @@ bool IPlugAPPHost::InitState()
     {
       return false;
     }
+#elif defined OS_LINUX
+    mINIPath.Set(""); // the folder created above has gone again: run on unsaved defaults
 #else
   #error NOT IMPLEMENTED
 #endif
@@ -164,6 +210,9 @@ bool IPlugAPPHost::InitState()
 
 void IPlugAPPHost::UpdateINI()
 {
+  if (!mINIPath.GetLength())
+    return;
+
   char buf[STRBUFSZ]; // temp buffer for writing integers to profile strings
   const char* ini = mINIPath.Get();
 
@@ -321,6 +370,9 @@ void IPlugAPPHost::ProbeAudioIO()
 
 void IPlugAPPHost::ProbeMidiIO()
 {
+  mMidiInputDevNames.clear();
+  mMidiOutputDevNames.clear();
+
   if (!mMidiIn || !mMidiOut)
     return;
   else
@@ -403,8 +455,16 @@ bool IPlugAPPHost::TryToChangeAudioDriverType()
     mDAC = std::make_unique<RtAudio>(RtAudio::MACOSX_CORE);
   //else
   //mDAC = std::make_unique<RtAudio>(RtAudio::UNIX_JACK);
-#else
-  #error NOT IMPLEMENTED
+#elif defined OS_LINUX
+  if (mState.mAudioDriverType == kDeviceJack)
+    mDAC = std::make_unique<RtAudio>(RtAudio::UNIX_JACK);
+  else if (mState.mAudioDriverType == kDevicePulse)
+    mDAC = std::make_unique<RtAudio>(RtAudio::LINUX_PULSE);
+  else
+  {
+    mState.mAudioDriverType = kDeviceAlsa;
+    mDAC = std::make_unique<RtAudio>(RtAudio::LINUX_ALSA);
+  }
 #endif
 
   if (mDAC)
@@ -432,8 +492,8 @@ bool IPlugAPPHost::TryToChangeAudio()
   auto inputID = GetAudioDeviceID(mState.mAudioDriverType == kDeviceASIO ? mState.mAudioOutDev.Get() : mState.mAudioInDev.Get());
 #elif defined OS_MAC
   auto inputID = GetAudioDeviceID(mState.mAudioInDev.Get());
-#else
-  #error NOT IMPLEMENTED
+#elif defined OS_LINUX
+  auto inputID = GetAudioDeviceID(mState.mAudioInDev.Get());
 #endif
   auto outputID = GetAudioDeviceID(mState.mAudioOutDev.Get());
 
@@ -478,6 +538,25 @@ bool IPlugAPPHost::TryToChangeAudio()
     UpdateINI();
   }
 
+#ifdef OS_LINUX
+  if (failedToFindDevice)
+  {
+    ReportAudioOff("no device found");
+  }
+  else if (inputID && outputID)
+  {
+    UseSampleRateTheDeviceSupports(outputID.value());
+
+    if (!InitAudio(inputID.value(), outputID.value(), mState.mAudioSR, mState.mBufferSize))
+    {
+      ReportAudioOff("the device did not open");
+      return false;
+    }
+
+    mAudioOffReason.Set("");
+    return true;
+  }
+#else
   if (failedToFindDevice)
     MessageBox(gHWND, "Please check the audio settings", "Error", MB_OK);
 
@@ -485,8 +564,53 @@ bool IPlugAPPHost::TryToChangeAudio()
   {
     return InitAudio(inputID.value(), outputID.value(), mState.mAudioSR, mState.mBufferSize);
   }
+#endif
 
   return false;
+}
+
+#ifdef OS_LINUX
+static std::string WithoutRtAudioPrefix(const std::string& errorText)
+{
+  const auto classEnd = errorText.find("::");
+  const auto messageStart = classEnd == std::string::npos ? std::string::npos : errorText.find(": ", classEnd);
+  return messageStart == std::string::npos ? errorText : errorText.substr(messageStart + 2);
+}
+
+// A JACK server runs at one rate, and the settings start at 44100
+void IPlugAPPHost::UseSampleRateTheDeviceSupports(uint32_t outputID)
+{
+  const RtAudio::DeviceInfo info = mDAC->getDeviceInfo(outputID);
+  const std::vector<unsigned int>& rates = info.sampleRates;
+  if (rates.empty() || std::find(rates.begin(), rates.end(), mState.mAudioSR) != rates.end())
+    return;
+
+  mState.mAudioSR = info.preferredSampleRate ? info.preferredSampleRate : rates.front();
+}
+
+void IPlugAPPHost::ReportAudioOff(const char* reason)
+{
+  mAudioOffReason.Set(reason);
+
+  WDL_String message;
+  message.SetFormatted(1024, "Audio is off (%s): %s.", kAudioDriverNames[mState.mAudioDriverType], reason);
+  if (!mDAC->getErrorText().empty())
+    message.AppendFormatted(1024, "\n%s", WithoutRtAudioPrefix(mDAC->getErrorText()).c_str());
+  message.Append("\n\nChoose an audio driver and device in File > Preferences.");
+  fprintf(stderr, "%s: %s\n", BUNDLE_NAME, message.Get());
+  MessageBox(gHWND, message.Get(), "Audio", MB_OK);
+}
+#endif
+
+void IPlugAPPHost::HandleMissingMidiPort([[maybe_unused]] WDL_String& portName)
+{
+#ifdef OS_LINUX
+  // The MIDI API follows the audio driver, and JACK's ports exist only while its server runs, so a saved port is
+  // often missing just for now: it stays saved, closed, and Apply or OK connects it once it is back.
+#else
+  portName.Set(OFF_TEXT);
+  UpdateINI();
+#endif
 }
 
 bool IPlugAPPHost::SelectMIDIDevice(ERoute direction, const char* pPortName)
@@ -497,8 +621,7 @@ bool IPlugAPPHost::SelectMIDIDevice(ERoute direction, const char* pPortName)
   {
     if (port == -1)
     {
-      mState.mMidiInDev.Set(OFF_TEXT);
-      UpdateINI();
+      HandleMissingMidiPort(mState.mMidiInDev);
       port = 0;
     }
 
@@ -530,8 +653,12 @@ bool IPlugAPPHost::SelectMIDIDevice(ERoute direction, const char* pPortName)
         mMidiIn->openPort(port-2);
         return true;
       }
-  #else
-   #error NOT IMPLEMENTED
+  #elif defined OS_LINUX
+      else
+      {
+        mMidiIn->openPort(port-1);
+        return true;
+      }
   #endif
     }
   }
@@ -539,14 +666,16 @@ bool IPlugAPPHost::SelectMIDIDevice(ERoute direction, const char* pPortName)
   {
     if (port == -1)
     {
-      mState.mMidiOutDev.Set(OFF_TEXT);
-      UpdateINI();
+      HandleMissingMidiPort(mState.mMidiOutDev);
       port = 0;
     }
     
     if (mMidiOut)
     {
       //TODO: send all notes off?
+#ifdef OS_LINUX
+      mMidiOutPortOpen = false;
+#endif
       mMidiOut->closePort();
       
       if (port == 0)
@@ -570,8 +699,13 @@ bool IPlugAPPHost::SelectMIDIDevice(ERoute direction, const char* pPortName)
         mMidiOut->openPort(port-2);
         return true;
       }
-#else
-  #error NOT IMPLEMENTED
+#elif defined OS_LINUX
+      else
+      {
+        mMidiOut->openPort(port-1);
+        mMidiOutPortOpen = true;
+        return true;
+      }
 #endif
     }
   }
@@ -617,7 +751,11 @@ bool IPlugAPPHost::InitAudio(uint32_t inID, uint32_t outID, uint32_t sr, uint32_
 
   RtAudio::StreamOptions options;
   options.flags = RTAUDIO_NONINTERLEAVED;
-  // options.streamName = BUNDLE_NAME; // JACK stream name, not used on other streams
+#ifdef OS_LINUX
+  options.streamName = BUNDLE_NAME; // the client name in JACK, the stream name in PulseAudio
+  // PulseAudio's output otherwise buffers up to the server default (about 100 ms on PipeWire); 4 is ALSA's default
+  options.numberOfBuffers = 4;
+#endif
 
   mBufIndex = 0;
   mSamplesElapsed = 0;
@@ -659,15 +797,86 @@ bool IPlugAPPHost::InitAudio(uint32_t inID, uint32_t outID, uint32_t sr, uint32_
   return true;
 }
 
+#ifdef OS_LINUX
+static RtMidi::Api MidiApiForAudioDriver(int audioDriverType)
+{
+  return audioDriverType == kDeviceJack ? RtMidi::UNIX_JACK : RtMidi::LINUX_ALSA;
+}
+
+// The client name in aconnect and PipeWire. JACK gives every RtMidi object its own client; clients named BUNDLE_NAME
+// would push the audio client, opened later, to a numbered name like "<app>-02".
+static std::string MidiClientName(RtMidi::Api api, const char* pDirection)
+{
+  std::string name(BUNDLE_NAME);
+  if (api == RtMidi::UNIX_JACK)
+    name.append(" MIDI ").append(pDirection);
+  return name;
+}
+
+void IPlugAPPHost::TryToChangeMidiApi()
+{
+  if (!mMidiIn || mMidiIn->getCurrentApi() != MidiApiForAudioDriver(mState.mAudioDriverType))
+    RecreateMidi();
+}
+
+void IPlugAPPHost::RecreateJackMidiIfAudioStopped()
+{
+  if (mState.mAudioDriverType == kDeviceJack && !IsAudioRunning())
+    RecreateMidi();
+}
+
+void IPlugAPPHost::RecreateMidi()
+{
+  // The old input's thread or JACK client must be gone before the new one feeds mMidiMsgsFromCallback
+  mMidiIn = nullptr;
+  mMidiOutPortOpen = false;
+  mMidiOut = nullptr;
+  InitMidi();
+  ProbeMidiIO();
+  SelectMIDIDevice(ERoute::kInput, mState.mMidiInDev.Get());
+  SelectMIDIDevice(ERoute::kOutput, mState.mMidiOutDev.Get());
+}
+
+void IPlugAPPHost::ReselectSavedMidiPorts()
+{
+  ProbeMidiIO();
+  ReselectSavedMidiPort(ERoute::kInput, mMidiIn.get(), mState.mMidiInDev);
+  ReselectSavedMidiPort(ERoute::kOutput, mMidiOut.get(), mState.mMidiOutDev);
+}
+
+void IPlugAPPHost::ReselectSavedMidiPort(ERoute direction, RtMidi* pMidi, const WDL_String& portName)
+{
+  // Closing a JACK port unregisters it, which drops the connections made to it in a patchbay. RtMidi's JACK openPort
+  // on an open port only connects it to the saved one again.
+  const int port = GetMIDIPortNumber(direction, portName.Get());
+  if (pMidi && pMidi->isPortOpen() && mState.mAudioDriverType == kDeviceJack && port != 0)
+  {
+    if (port > 0)
+      pMidi->openPort(port - 1);
+    return;
+  }
+
+  SelectMIDIDevice(direction, portName.Get());
+}
+#endif
+
 bool IPlugAPPHost::InitMidi()
 {
   // Skip MIDI initialization in no-I/O mode or screenshot mode
   if (mNoIO || IsScreenshotMode())
     return true;
 
+#ifdef OS_LINUX
+  const RtMidi::Api api = MidiApiForAudioDriver(mState.mAudioDriverType);
+#endif
+
   try
   {
+#ifdef OS_LINUX
+    mMidiIn = std::make_unique<RtMidiIn>(api, MidiClientName(api, "in"));
+#else
     mMidiIn = std::make_unique<RtMidiIn>();
+#endif
   }
   catch (RtMidiError &error)
   {
@@ -678,7 +887,11 @@ bool IPlugAPPHost::InitMidi()
 
   try
   {
+#ifdef OS_LINUX
+    mMidiOut = std::make_unique<RtMidiOut>(api, MidiClientName(api, "out"));
+#else
     mMidiOut = std::make_unique<RtMidiOut>();
+#endif
   }
   catch (RtMidiError &error)
   {

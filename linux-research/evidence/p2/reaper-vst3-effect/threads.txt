@@ -1,0 +1,120 @@
+pid=1425 cmd=/opt/REAPER/reaper -nosplash -new 
+--- threads (count name)
+      1 reaper
+      1 reaper/audio_dm
+      5 reaper/livefx
+      6 reaper/mediaafx
+      1 reaper/video
+--- backtraces
+Thread 14 (Thread 0xe86741067160 (LWP 1439) "reaper/video"):
+#0  0x0000e867433dbd90 in clock_nanosleep () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000e867433e60bc in nanosleep () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000e8674340b5b8 in usleep () at /lib/aarch64-linux-gnu/libc.so.6
+#3  0x0000e8673bd3ff38 in ??? () at /opt/REAPER/Plugins/reaper_video.so
+#4  0x0000e8674325d25c in ??? () at /opt/REAPER/libSwell.so
+#5  0x0000e867433a582c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000e8674340bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 13 (Thread 0xe8673bc1f160 (LWP 1440) "reaper/audio_dm"):
+#0  0x0000e867433dbd90 in clock_nanosleep () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000e867433e60bc in nanosleep () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000e8674340b5b8 in usleep () at /lib/aarch64-linux-gnu/libc.so.6
+#3  0x0000000000a31268 in ??? ()
+#4  0x0000e8674325d25c in ??? () at /opt/REAPER/libSwell.so
+#5  0x0000e867433a582c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000e8674340bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 12 (Thread 0xe8673b28f160 (LWP 1441) "reaper/mediaafx"):
+#0  0x0000e867433a1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000e867433a4d20 in pthread_cond_timedwait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000e8674325cc2c in ??? () at /opt/REAPER/libSwell.so
+#3  0x000000000070217c in ??? ()
+#4  0x0000e8674325d25c in ??? () at /opt/REAPER/libSwell.so
+#5  0x0000e867433a582c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000e8674340bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 11 (Thread 0xe8673aa7f160 (LWP 1442) "reaper/mediaafx"):
+#0  0x0000e867433a1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000e867433a4d20 in pthread_cond_timedwait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000e8674325cc2c in ??? () at /opt/REAPER/libSwell.so
+#3  0x000000000070217c in ??? ()
+#4  0x0000e8674325d25c in ??? () at /opt/REAPER/libSwell.so
+#5  0x0000e867433a582c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000e8674340bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 10 (Thread 0xe8673a26f160 (LWP 1443) "reaper/mediaafx"):
+#0  0x0000e867433a1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000e867433a4d20 in pthread_cond_timedwait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000e8674325cc2c in ??? () at /opt/REAPER/libSwell.so
+#3  0x000000000070217c in ??? ()
+#4  0x0000e8674325d25c in ??? () at /opt/REAPER/libSwell.so
+#5  0x0000e867433a582c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000e8674340bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 9 (Thread 0xe86739a5f160 (LWP 1444) "reaper/mediaafx"):
+#0  0x0000e867433a1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000e867433a4d20 in pthread_cond_timedwait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000e8674325cc2c in ??? () at /opt/REAPER/libSwell.so
+#3  0x000000000070217c in ??? ()
+#4  0x0000e8674325d25c in ??? () at /opt/REAPER/libSwell.so
+#5  0x0000e867433a582c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000e8674340bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 8 (Thread 0xe8673924f160 (LWP 1445) "reaper/mediaafx"):
+#0  0x0000e867433a1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000e867433a4d20 in pthread_cond_timedwait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000e8674325cc2c in ??? () at /opt/REAPER/libSwell.so
+#3  0x000000000070217c in ??? ()
+#4  0x0000e8674325d25c in ??? () at /opt/REAPER/libSwell.so
+#5  0x0000e867433a582c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000e8674340bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 7 (Thread 0xe86738a3f160 (LWP 1446) "reaper/mediaafx"):
+#0  0x0000e867433a1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000e867433a4d20 in pthread_cond_timedwait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000e8674325cc2c in ??? () at /opt/REAPER/libSwell.so
+#3  0x000000000070217c in ??? ()
+#4  0x0000e8674325d25c in ??? () at /opt/REAPER/libSwell.so
+#5  0x0000e867433a582c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000e8674340bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 6 (Thread 0xe8673822f160 (LWP 1447) "reaper/livefx"):
+#0  0x0000e867433a1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000e867433a4d20 in pthread_cond_timedwait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000e8674325cc2c in ??? () at /opt/REAPER/libSwell.so
+#3  0x0000000000701d2c in ??? ()
+#4  0x0000e8674325d25c in ??? () at /opt/REAPER/libSwell.so
+#5  0x0000e867433a582c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000e8674340bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 5 (Thread 0xe86737a1f160 (LWP 1448) "reaper/livefx"):
+#0  0x0000e867433a1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000e867433a4d20 in pthread_cond_timedwait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000e8674325cc2c in ??? () at /opt/REAPER/libSwell.so
+#3  0x0000000000701d2c in ??? ()
+#4  0x0000e8674325d25c in ??? () at /opt/REAPER/libSwell.so
+#5  0x0000e867433a582c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000e8674340bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 4 (Thread 0xe8673720f160 (LWP 1449) "reaper/livefx"):
+#0  0x0000e867433a1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000e867433a4d20 in pthread_cond_timedwait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000e8674325cc2c in ??? () at /opt/REAPER/libSwell.so
+#3  0x0000000000701d2c in ??? ()
+#4  0x0000e8674325d25c in ??? () at /opt/REAPER/libSwell.so
+#5  0x0000e867433a582c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000e8674340bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 3 (Thread 0xe867369ff160 (LWP 1450) "reaper/livefx"):
+#0  0x0000e867433a1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000e867433a4d20 in pthread_cond_timedwait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000e8674325cc2c in ??? () at /opt/REAPER/libSwell.so
+#3  0x0000000000701d2c in ??? ()
+#4  0x0000e8674325d25c in ??? () at /opt/REAPER/libSwell.so
+#5  0x0000e867433a582c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000e8674340bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 2 (Thread 0xe867361ef160 (LWP 1451) "reaper/livefx"):
+#0  0x0000e867433a1d6c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000e867433a4d20 in pthread_cond_timedwait () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000e8674325cc2c in ??? () at /opt/REAPER/libSwell.so
+#3  0x0000000000701d2c in ??? ()
+#4  0x0000e8674325d25c in ??? () at /opt/REAPER/libSwell.so
+#5  0x0000e867433a582c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000e8674340bb4c in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+Thread 1 (Thread 0xe86743a1b460 (LWP 1425) "reaper"):
+#0  0x0000e867433dbd90 in clock_nanosleep () at /lib/aarch64-linux-gnu/libc.so.6
+#1  0x0000e867433e60bc in nanosleep () at /lib/aarch64-linux-gnu/libc.so.6
+#2  0x0000e8674340b5b8 in usleep () at /lib/aarch64-linux-gnu/libc.so.6
+#3  0x000000000040b698 in ??? ()
+#4  0x0000e867433484c4 in ??? () at /lib/aarch64-linux-gnu/libc.so.6
+#5  0x0000e86743348598 in __libc_start_main () at /lib/aarch64-linux-gnu/libc.so.6
+#6  0x0000000000418ee8 in _start ()

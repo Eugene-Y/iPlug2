@@ -16,10 +16,12 @@
 
 #if defined VST3_API
 #include "pluginterfaces/base/ustring.h"
+#include "base/source/fstring.h"
 #include "IPlugVST3.h"
 using VST3_API_BASE = iplug::IPlugVST3;
 #elif defined VST3C_API
 #include "pluginterfaces/base/ustring.h"
+#include "base/source/fstring.h"
 #include "IPlugVST3_Controller.h"
 #include "IPlugVST3_View.h"
 using VST3_API_BASE = iplug::IPlugVST3Controller;
@@ -42,6 +44,156 @@ using namespace igraphics;
 
 static StaticStorage<APIBitmap> sBitmapCache;
 static StaticStorage<SVGHolder> sSVGCache;
+
+#if defined VST3_API || defined VST3C_API
+namespace
+{
+/** Routes a host context menu's choice to the control it was built for. A host may close the editor while popup()
+ * runs its own event loop, and releases the targets only when the menu is destroyed, so a target must not be the
+ * control itself: it reaches the control only while the editor and the control still exist. */
+class HostContextMenuTarget final : public Steinberg::FObject, public Steinberg::Vst::IContextMenuTarget
+{
+public:
+  HostContextMenuTarget(std::weak_ptr<IGraphics*> graphics, IControl* pControl)
+  : mGraphics(std::move(graphics))
+  , mControl(pControl)
+  {
+  }
+
+  Steinberg::tresult PLUGIN_API executeMenuItem(Steinberg::int32 tag) override
+  {
+    if (const auto graphics = mGraphics.lock(); graphics && (*graphics)->GetControlIdx(mControl) >= 0)
+      mControl->OnContextSelection(tag);
+    return Steinberg::kResultOk;
+  }
+
+  OBJ_METHODS(HostContextMenuTarget, FObject)
+  DEFINE_INTERFACES
+    DEF_INTERFACE(IContextMenuTarget)
+  END_DEFINE_INTERFACES(FObject)
+  REFCOUNT_METHODS(FObject)
+
+private:
+  std::weak_ptr<IGraphics*> mGraphics;
+  IControl* mControl;
+};
+
+enum class EHostMenuEntry { Item, Separator, GroupStart, GroupEnd };
+
+/** Walks a context menu in the order a VST3 host receives it, numbered as the host gets it: one tag per item, each
+ * separator and each submenu's end included. A control reads a chosen item by this number. */
+template <class Visit>
+void WalkAsHostMenu(IPopupMenu& menu, int& tag, Visit& visit)
+{
+  for (int i = 0; i < menu.NItems(); i++)
+  {
+    IPopupMenu::Item& item = *menu.GetItem(i);
+
+    if (item.GetIsSeparator())
+    {
+      visit(EHostMenuEntry::Separator, item, tag++);
+    }
+    else if (IPopupMenu* pSubmenu = item.GetSubmenu())
+    {
+      visit(EHostMenuEntry::GroupStart, item, tag++);
+      WalkAsHostMenu(*pSubmenu, tag, visit);
+      visit(EHostMenuEntry::GroupEnd, item, tag++);
+    }
+    else
+    {
+      visit(EHostMenuEntry::Item, item, tag++);
+    }
+  }
+}
+
+using HostMenuActions = std::vector<std::function<void(IControl& owner)>>;
+
+void AddHostItems(Steinberg::Vst::IContextMenu& hostMenu, Steinberg::int32 count, IPopupMenu& menu, HostMenuActions& actions)
+{
+  using HostItem = Steinberg::Vst::IContextMenu::Item;
+  std::vector<IPopupMenu*> open { &menu };
+
+  for (Steinberg::int32 i = 0; i < count; i++)
+  {
+    HostItem item = {};
+    Steinberg::Vst::IContextMenuTarget* pTarget = nullptr;
+    if (hostMenu.getItem(i, item, &pTarget) != Steinberg::kResultOk)
+      continue;
+
+    Steinberg::String name(item.name);
+    name.toMultiByte(Steinberg::kCP_Utf8);
+
+    if ((item.flags & HostItem::kIsGroupEnd) == HostItem::kIsGroupEnd)
+    {
+      if (open.size() > 1)
+        open.pop_back();
+    }
+    else if ((item.flags & HostItem::kIsGroupStart) == HostItem::kIsGroupStart)
+    {
+      IPopupMenu* pSubmenu = new IPopupMenu();
+      open.back()->AddItem(name.text8(), pSubmenu);
+      open.push_back(pSubmenu);
+    }
+    else if (item.flags & HostItem::kIsSeparator)
+    {
+      open.back()->AddSeparator();
+    }
+    else
+    {
+      const bool choosable = pTarget && !(item.flags & HostItem::kIsDisabled);
+      int flags = choosable ? IPopupMenu::Item::kNoFlags : IPopupMenu::Item::kDisabled;
+      if (item.flags & HostItem::kIsChecked)
+        flags |= IPopupMenu::Item::kChecked;
+      open.back()->AddItem(new IPopupMenu::Item(name.text8(), flags, static_cast<int>(actions.size())));
+      // The host menu is kept too: its targets may belong to it.
+      actions.push_back([menuRef = Steinberg::IPtr<Steinberg::Vst::IContextMenu>(&hostMenu),
+                         target = Steinberg::IPtr<Steinberg::Vst::IContextMenuTarget>(pTarget),
+                         tag = item.tag](IControl&) {
+        if (target)
+          target->executeMenuItem(tag);
+      });
+    }
+  }
+}
+
+void AddPluginItems(IPopupMenu& source, IPopupMenu& menu, HostMenuActions& actions)
+{
+  std::vector<IPopupMenu*> open { &menu };
+  int tag = 0;
+
+  auto copy = [&open, &actions](EHostMenuEntry entry, const IPopupMenu::Item& item, int itemTag) {
+    switch (entry)
+    {
+      case EHostMenuEntry::Separator:
+        open.back()->AddSeparator();
+        break;
+      case EHostMenuEntry::GroupStart:
+      {
+        IPopupMenu* pSubmenu = new IPopupMenu();
+        open.back()->AddItem(item.GetText(), pSubmenu);
+        open.push_back(pSubmenu);
+        break;
+      }
+      case EHostMenuEntry::GroupEnd:
+        open.pop_back();
+        break;
+      case EHostMenuEntry::Item:
+      {
+        int flags = item.GetEnabled() ? IPopupMenu::Item::kNoFlags : IPopupMenu::Item::kDisabled;
+        if (item.GetChecked())
+          flags |= IPopupMenu::Item::kChecked;
+        if (item.GetIsTitle())
+          flags |= IPopupMenu::Item::kTitle;
+        open.back()->AddItem(new IPopupMenu::Item(item.GetText(), flags, static_cast<int>(actions.size())));
+        actions.push_back([itemTag](IControl& owner) { owner.OnContextSelection(itemTag); });
+        break;
+      }
+    }
+  };
+  WalkAsHostMenu(source, tag, copy);
+}
+} // namespace
+#endif
 
 IGraphics::IGraphics(IGEditorDelegate& dlg, int w, int h, int fps, float scale)
 : mWidth(w)
@@ -281,6 +433,9 @@ void IGraphics::SetControlValueAfterPopupMenu(IPopupMenu* pMenu)
   if (!mInPopupMenu)
     return;
   
+  if (mIsContextMenu && RunHostItemsMenuChoice(pMenu))
+    return;
+
   if (mIsContextMenu)
     mInPopupMenu->OnContextSelection(pMenu ? pMenu->GetChosenItemIdx() : -1);
   else
@@ -299,6 +454,25 @@ void IGraphics::SetControlValueAfterPopupMenu(IPopupMenu* pMenu)
   }
   
   mInPopupMenu = nullptr;
+}
+
+bool IGraphics::RunHostItemsMenuChoice(IPopupMenu* pMenu)
+{
+#if defined VST3_API || defined VST3C_API
+  if (mHostItemsMenuActions.empty())
+    return false;
+
+  // A right click began no parameter edit, so none is ended here. The action runs last and nothing touches this
+  // IGraphics after it: a host's item may close the editor.
+  const HostMenuActions actions = std::exchange(mHostItemsMenuActions, {});
+  IControl& owner = *std::exchange(mInPopupMenu, nullptr);
+  const IPopupMenu::Item* pChosen = pMenu ? pMenu->GetChosenItem() : nullptr;
+  if (pChosen && pChosen->GetTag() >= 0 && pChosen->GetTag() < static_cast<int>(actions.size()))
+    actions[pChosen->GetTag()](owner);
+  return true;
+#else
+  return false;
+#endif
 }
 
 void IGraphics::DeleteFromPopupMenu(IPopupMenu* pMenu, int itemIdx)
@@ -1468,55 +1642,62 @@ void IGraphics::PopupHostContextMenuForParam(IControl* pControl, int paramIdx, f
 
     if (pVST3ContextMenu)
     {
-      std::function<void(IPopupMenu* pCurrentMenu)> populateFunc;
-      Steinberg::int32 tag = 0;
-      
-      populateFunc = [&populateFunc, &tag, pVST3ContextMenu, pControl](IPopupMenu* pCurrentMenu) {
-        Steinberg::Vst::IContextMenu::Item item = {0};
+      Steinberg::IPtr<HostContextMenuTarget> target = Steinberg::owned(new HostContextMenuTarget(mSelfForHostMenus, pControl));
+      const Steinberg::int32 hostItemCount = pVST3ContextMenu->getItemCount();
+      int pluginItemCount = 0;
 
-        for (int i = 0; i < pCurrentMenu->NItems(); i++)
+      auto addToHostMenu = [pVST3ContextMenu, pTarget = target.get()](EHostMenuEntry entry, const IPopupMenu::Item& item, int itemTag) {
+        Steinberg::Vst::IContextMenu::Item hostItem = {};
+        Steinberg::UString128(item.GetText()).copyTo(hostItem.name, 128);
+        hostItem.tag = itemTag;
+
+        switch (entry)
         {
-          Steinberg::UString128 (pCurrentMenu->GetItemText(i)).copyTo (item.name, 128);
-          item.tag = tag++;
-          item.flags = 0;
-          
-          if (pCurrentMenu->GetItem(i)->GetIsSeparator())
-          {
-            item.flags = Steinberg::Vst::IContextMenu::Item::kIsSeparator;
-          }
-          else if (auto pSubMenu = pCurrentMenu->GetItem(i)->GetSubmenu())
-          {
-            item.flags = Steinberg::Vst::IContextMenu::Item::kIsGroupStart;
-            pVST3ContextMenu->addItem(item, pControl);
-            populateFunc(pSubMenu);
-            item.tag = tag++;
-            item.flags = Steinberg::Vst::IContextMenu::Item::kIsGroupEnd;
-            pVST3ContextMenu->addItem(item, pControl);
-            continue;
-          }
-          else
-          {
-            if (!pCurrentMenu->GetItem(i)->GetEnabled())
-              item.flags |= Steinberg::Vst::IContextMenu::Item::kIsDisabled;
-            
-            if (pCurrentMenu->GetItem(i)->GetChecked())
-              item.flags |= Steinberg::Vst::IContextMenu::Item::kIsChecked;
-          }
-          
-          pVST3ContextMenu->addItem(item, pControl);
+          case EHostMenuEntry::Separator:  hostItem.flags = Steinberg::Vst::IContextMenu::Item::kIsSeparator;  break;
+          case EHostMenuEntry::GroupStart: hostItem.flags = Steinberg::Vst::IContextMenu::Item::kIsGroupStart; break;
+          case EHostMenuEntry::GroupEnd:   hostItem.flags = Steinberg::Vst::IContextMenu::Item::kIsGroupEnd;   break;
+          case EHostMenuEntry::Item:
+            if (!item.GetEnabled())
+              hostItem.flags |= Steinberg::Vst::IContextMenu::Item::kIsDisabled;
+            if (item.GetChecked())
+              hostItem.flags |= Steinberg::Vst::IContextMenu::Item::kIsChecked;
+            break;
         }
+        pVST3ContextMenu->addItem(hostItem, pTarget);
       };
-      
-      populateFunc(&contextMenu);
-     
-#ifdef OS_WIN
-      x *= GetTotalScale();
-      y *= GetTotalScale();
+      WalkAsHostMenu(contextMenu, pluginItemCount, addToHostMenu);
+
+      // Not a strict count: a host may merge separators or count a submenu as one entry and still show them all.
+      const bool hostKeptNoPluginItems = pVST3ContextMenu->getItemCount() == hostItemCount;
+      // Bitwig takes and counts the items but never shows them.
+      const bool hostHidesPluginItems = pVST3->GetHost() == kHostBitwig;
+      const bool showOwnMenu = pluginItemCount > 0 && (hostKeptNoPluginItems || hostHidesPluginItems);
+
+      if (!showOwnMenu)
+      {
+#if defined OS_WIN || defined OS_LINUX
+        const float scale = GetTotalScale();
 #else
-      x *= GetDrawScale();
-      y *= GetDrawScale();
+        const float scale = GetDrawScale();
 #endif
-      pVST3ContextMenu->popup((Steinberg::UCoord) x, (Steinberg::UCoord) y);
+        pVST3ContextMenu->popup((Steinberg::UCoord) (x * scale), (Steinberg::UCoord) (y * scale));
+      }
+      else
+      {
+        // The plug-in's items first and the host's in one submenu: an editor is often too short for both in full.
+        mHostItemsMenu.Clear();
+        mHostItemsMenuActions.clear();
+        AddPluginItems(contextMenu, mHostItemsMenu, mHostItemsMenuActions);
+        auto hostSubmenu = std::make_unique<IPopupMenu>();
+        AddHostItems(*pVST3ContextMenu, hostItemCount, *hostSubmenu, mHostItemsMenuActions);
+        if (hostSubmenu->NItems())
+        {
+          mHostItemsMenu.AddSeparator();
+          mHostItemsMenu.AddItem("Host", hostSubmenu.release());
+        }
+        DoCreatePopupMenu(*pControl, mHostItemsMenu, IRECT(x, y, x, y), kNoValIdx, true);
+      }
+
       pVST3ContextMenu->release();
     }
 
@@ -2199,7 +2380,7 @@ void IGraphics::ApplyLayerDropShadow(ILayerPtr& layer, const IShadow& shadow)
   kernel.Resize(iSize);
         
   for (int i = 0; i < iSize; i++)
-    kernel.Get()[i] = static_cast<uint8_t>(std::round(255.f * std::expf(-(i * i) * blurConst)));
+    kernel.Get()[i] = static_cast<uint8_t>(std::round(255.f * std::exp(-(i * i) * blurConst)));
   
   // Kernel normalisation
   int normFactor = kernel.Get()[0];

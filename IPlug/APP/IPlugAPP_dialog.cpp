@@ -23,6 +23,11 @@ extern bool SaveWindowScreenshot(HWND hwnd, const char* path);
 #elif defined OS_MAC
 #define GET_MENU() SWELL_GetCurrentMenu()
 extern "C" bool SaveWindowScreenshot(void* hwnd, const char* path);
+#elif defined OS_LINUX
+#include "Linux/IPlugAPPLinux.h"
+#include "Linux/IPlugLinuxOpen.h"
+#define GET_MENU() GetMenu(gHWND)
+using iplug::linux_app::SaveWindowScreenshot;
 #endif
 
 using namespace iplug;
@@ -33,6 +38,10 @@ using namespace igraphics;
 #endif
 
 #define IDT_SCREENSHOT_TIMER 1001
+#ifdef OS_LINUX
+#define WM_USER_OPENWINDOW (WM_USER + 1)
+static bool sPlugWindowOpen = false; // guards WM_SIZE before plugin window is ready
+#endif
 
 
 // check the input and output devices, find matching srs
@@ -223,11 +232,9 @@ bool IPlugAPPHost::PopulateMidiDialogs(HWND hwndDlg)
 
     LRESULT indevidx = SendDlgItemMessage(hwndDlg,IDC_COMBO_MIDI_IN_DEV,CB_FINDSTRINGEXACT, -1, (LPARAM)mState.mMidiInDev.Get());
 
-    // if the midi port name wasn't found update the ini file, and set to off
     if (indevidx == -1)
     {
-      mState.mMidiInDev.Set("off");
-      UpdateINI();
+      HandleMissingMidiPort(mState.mMidiInDev);
       indevidx = 0;
     }
 
@@ -240,11 +247,9 @@ bool IPlugAPPHost::PopulateMidiDialogs(HWND hwndDlg)
 
     LRESULT outdevidx = SendDlgItemMessage(hwndDlg,IDC_COMBO_MIDI_OUT_DEV,CB_FINDSTRINGEXACT, -1, (LPARAM)mState.mMidiOutDev.Get());
 
-    // if the midi port name wasn't found update the ini file, and set to off
     if (outdevidx == -1)
     {
-      mState.mMidiOutDev.Set("off");
-      UpdateINI();
+      HandleMissingMidiPort(mState.mMidiOutDev);
       outdevidx = 0;
     }
 
@@ -292,8 +297,53 @@ void IPlugAPPHost::PopulatePreferencesDialog(HWND hwndDlg)
   PopulateAudioDialogs(hwndDlg);
   PopulateMidiDialogs(hwndDlg);
 }
-#else
-  #error NOT IMPLEMENTED
+#elif defined OS_LINUX
+static void ShowAudioStateInTitle(HWND hwndDlg, const IPlugAPPHost& host)
+{
+  WDL_String title("Preferences");
+
+  if (host.IsNoIO())
+    title.Append(" - audio off (--no-io)");
+  else if (host.GetAudioOffReason()[0])
+    title.AppendFormatted(256, " - audio off: %s", host.GetAudioOffReason());
+
+  SetWindowText(hwndDlg, title.Get());
+}
+
+static void ShowMidiUnavailable(HWND hwndDlg)
+{
+  for (int combo : {IDC_COMBO_MIDI_IN_DEV, IDC_COMBO_MIDI_OUT_DEV, IDC_COMBO_MIDI_IN_CHAN, IDC_COMBO_MIDI_OUT_CHAN})
+  {
+    SendDlgItemMessage(hwndDlg, combo, CB_ADDSTRING, 0, (LPARAM) OFF_TEXT);
+    SendDlgItemMessage(hwndDlg, combo, CB_SETCURSEL, 0, 0);
+    EnableWindow(GetDlgItem(hwndDlg, combo), FALSE);
+  }
+}
+
+void IPlugAPPHost::RefreshMidiControls(HWND hwndDlg)
+{
+  for (int combo : {IDC_COMBO_MIDI_IN_DEV, IDC_COMBO_MIDI_OUT_DEV, IDC_COMBO_MIDI_IN_CHAN, IDC_COMBO_MIDI_OUT_CHAN})
+  {
+    SendDlgItemMessage(hwndDlg, combo, CB_RESETCONTENT, 0, 0);
+    EnableWindow(GetDlgItem(hwndDlg, combo), TRUE);
+  }
+
+  if (!PopulateMidiDialogs(hwndDlg))
+    ShowMidiUnavailable(hwndDlg);
+}
+
+void IPlugAPPHost::PopulatePreferencesDialog(HWND hwndDlg)
+{
+  for (const char* driverName : kAudioDriverNames)
+    SendDlgItemMessage(hwndDlg, IDC_COMBO_AUDIO_DRIVER, CB_ADDSTRING, 0, (LPARAM) driverName);
+  SendDlgItemMessage(hwndDlg,IDC_COMBO_AUDIO_DRIVER,CB_SETCURSEL, mState.mAudioDriverType, 0);
+  // Linux has no system-wide audio device panel to open
+  EnableWindow(GetDlgItem(hwndDlg, IDC_BUTTON_OS_DEV_SETTINGS), FALSE);
+
+  PopulateAudioDialogs(hwndDlg);
+  RefreshMidiControls(hwndDlg);
+  ShowAudioStateInTitle(hwndDlg, *this);
+}
 #endif
 
 WDL_DLGRET IPlugAPPHost::PreferencesDlgProc(HWND hwndDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
@@ -330,24 +380,56 @@ WDL_DLGRET IPlugAPPHost::PreferencesDlgProc(HWND hwndDlg, UINT uMsg, WPARAM wPar
       switch (LOWORD(wParam))
       {
         case IDOK:
-          if (mActiveState != mState)
+          // On Linux also when the audio isn't running: picking a driver in the combo stops it, and the settings are
+          // equal again once the user picks the old driver back (Cancel below likewise)
+          if (mActiveState != mState
+#ifdef OS_LINUX
+              || !_this->IsAudioRunning()
+#endif
+             )
+          {
+#ifdef OS_LINUX
+            _this->RecreateJackMidiIfAudioStopped();
+#endif
             _this->TryToChangeAudio();
+          }
+#ifdef OS_LINUX
+          _this->ReselectSavedMidiPorts();
+#endif
 
           EndDialog(hwndDlg, IDOK); // INI file will be changed see MainDialogProc
           break;
         case IDAPPLY:
+#ifdef OS_LINUX
+          _this->RecreateJackMidiIfAudioStopped();
+#endif
           _this->TryToChangeAudio();
+#ifdef OS_LINUX
+          _this->PopulateDriverSpecificControls(hwndDlg); // the sample rate may have followed the device
+          _this->ReselectSavedMidiPorts();
+          _this->RefreshMidiControls(hwndDlg);
+          ShowAudioStateInTitle(hwndDlg, *_this);
+#endif
           break;
         case IDCANCEL:
           EndDialog(hwndDlg, IDCANCEL);
 
           // if state has been changed reset to previous state, INI file won't be changed
           if (!_this->AudioSettingsInStateAreEqual(mState, mTempState)
-              || !_this->MIDISettingsInStateAreEqual(mState, mTempState))
+              || !_this->MIDISettingsInStateAreEqual(mState, mTempState)
+#ifdef OS_LINUX
+              || !_this->IsAudioRunning()
+#endif
+             )
           {
             mState = mTempState;
-
+#ifdef OS_LINUX
+            _this->RecreateJackMidiIfAudioStopped();
+#endif
             _this->TryToChangeAudioDriverType();
+#ifdef OS_LINUX
+            _this->TryToChangeMidiApi();
+#endif
             _this->ProbeAudioIO();
             _this->TryToChangeAudio();
           }
@@ -377,6 +459,10 @@ WDL_DLGRET IPlugAPPHost::PreferencesDlgProc(HWND hwndDlg, UINT uMsg, WPARAM wPar
               mState.mAudioOutChanR = 2;
 
               _this->PopulateAudioDialogs(hwndDlg);
+#ifdef OS_LINUX
+              _this->TryToChangeMidiApi();
+              _this->RefreshMidiControls(hwndDlg);
+#endif
             }
           }
           break;
@@ -482,8 +568,6 @@ WDL_DLGRET IPlugAPPHost::PreferencesDlgProc(HWND hwndDlg, UINT uMsg, WPARAM wPar
             {
               system("open \"/Applications/Utilities/Audio MIDI Setup.app\"");
             }
-            #else
-              #error NOT IMPLEMENTED
             #endif
           }
           break;
@@ -559,6 +643,17 @@ WDL_DLGRET IPlugAPPHost::MainDlgProc(HWND hwndDlg, UINT uMsg, WPARAM wParam, LPA
       gHWND = hwndDlg;
       IPlugAPP* pPlug = pAppHost->GetPlug();
 
+#ifdef OS_LINUX
+      // On Linux, show and resize the dialog first so the GTK/X11 window reaches
+      // its final size. Then defer OpenWindow via PostMessage so the SWELL main loop
+      // processes the resulting WM_SIZE/ConfigureNotify events before the plugin
+      // child window is created — otherwise Mutter constrains the child to the
+      // dialog's initial (template) size.
+      ShowWindow(hwndDlg, SW_SHOW);
+      pPlug->UpdateEditorSizeForScreenScale();
+      ClientResize(hwndDlg, pPlug->GetEditorWidth(), pPlug->GetEditorHeight());
+      PostMessage(hwndDlg, WM_USER_OPENWINDOW, 0, 0);
+#else
       if (!pAppHost->OpenWindow(gHWND))
       {
         DBGMSG("couldn't attach gui\n");
@@ -567,6 +662,7 @@ WDL_DLGRET IPlugAPPHost::MainDlgProc(HWND hwndDlg, UINT uMsg, WPARAM wParam, LPA
       ClientResize(hwndDlg, pPlug->GetEditorWidth(), pPlug->GetEditorHeight());
 
       ShowWindow(hwndDlg, SW_SHOW);
+#endif
 
       // If in screenshot mode, start timer to take screenshot after UI initializes
       if (pAppHost->IsScreenshotMode())
@@ -576,6 +672,15 @@ WDL_DLGRET IPlugAPPHost::MainDlgProc(HWND hwndDlg, UINT uMsg, WPARAM wParam, LPA
 
       return 1;
     }
+#ifdef OS_LINUX
+    case WM_USER_OPENWINDOW:
+    {
+      if (!pAppHost->OpenWindow(gHWND))
+        DBGMSG("couldn't attach gui\n");
+      sPlugWindowOpen = true;
+      return 0;
+    }
+#endif
     case WM_TIMER:
     {
       if (wParam == IDT_SCREENSHOT_TIMER)
@@ -593,13 +698,17 @@ WDL_DLGRET IPlugAPPHost::MainDlgProc(HWND hwndDlg, UINT uMsg, WPARAM wParam, LPA
     case WM_DESTROY:
       pAppHost->CloseWindow();
       gHWND = NULL;
+#ifdef OS_LINUX
+      sPlugWindowOpen = false;
+#endif
       IPlugAPPHost::sInstance = nullptr;
       
       #ifdef OS_WIN
       PostQuitMessage(0);
-      #else
+      #elif defined OS_MAC
       SWELL_PostQuitMessage(hwndDlg);
       #endif
+      // Linux: main loop exits when gHWND->m_hashaddestroy is set by DestroyWindow
 
       return 0;
     case WM_CLOSE:
@@ -672,6 +781,9 @@ WDL_DLGRET IPlugAPPHost::MainDlgProc(HWND hwndDlg, UINT uMsg, WPARAM wParam, LPA
                             tmpDir ? tmpDir : "/tmp/",
                             PLUG_NAME,
                             timestamp);
+          #elif defined OS_LINUX
+          const char* tmpDir = getenv("TMPDIR");
+          path.SetFormatted(512, "%s/%s_screenshot_%s.png", tmpDir && tmpDir[0] ? tmpDir : "/tmp", PLUG_NAME, timestamp);
           #endif
 
           if (SaveWindowScreenshot(gHWND, path.Get()))
@@ -688,6 +800,8 @@ WDL_DLGRET IPlugAPPHost::MainDlgProc(HWND hwndDlg, UINT uMsg, WPARAM wParam, LPA
               WDL_String cmd;
               cmd.SetFormatted(1024, "open \"%s\"", path.Get());
               system(cmd.Get());
+              #elif defined OS_LINUX
+              LinuxOpenWithDefaultApp(path.Get());
               #endif
             }
           }
@@ -848,6 +962,13 @@ WDL_DLGRET IPlugAPPHost::MainDlgProc(HWND hwndDlg, UINT uMsg, WPARAM wParam, LPA
       case SIZE_RESTORED:
       case SIZE_MAXIMIZED:
       {
+#ifdef OS_LINUX
+        // Ignore WM_SIZE events that fire before the plugin window opens.
+        // ShowWindow + ClientResize generate spurious resize events (including
+        // the dialog template size) that would recreate the FBO multiple times.
+        if (!sPlugWindowOpen)
+          return 0;
+#endif
         if (pPlug->GetHostResizeEnabled())
         {
           RECT r;

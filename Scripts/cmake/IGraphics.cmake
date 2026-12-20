@@ -43,7 +43,10 @@ if(NOT TARGET iPlug2::IGraphics)
       ${IGRAPHICS_DIR}/Platforms/IGraphicsCoreText.mm
     )
   elseif(UNIX AND NOT APPLE AND NOT EMSCRIPTEN)
-    message("Error - Linux not yet supported")
+    list(APPEND IGRAPHICS_SRC
+      ${IGRAPHICS_DIR}/Platforms/IGraphicsLinux.cpp
+      ${IGRAPHICS_DIR}/Platforms/IGraphicsLinuxDialogs.cpp
+    )
   endif()
 
   target_sources(iPlug2::IGraphics INTERFACE ${IGRAPHICS_SRC})
@@ -80,11 +83,31 @@ if(NOT TARGET iPlug2::IGraphics)
       "-framework QuartzCore"
     )
   elseif(UNIX AND NOT APPLE AND NOT EMSCRIPTEN)
-    message("Error - Linux not yet supported")
+    # libGL is dlopen'ed by IGraphicsLinux (IGraphicsLinuxGLX.h), so only its headers are needed here.
+    find_package(X11 REQUIRED)
+    find_package(OpenGL REQUIRED)
+    target_include_directories(iPlug2::IGraphics INTERFACE
+      ${X11_INCLUDE_DIR}
+      ${OPENGL_INCLUDE_DIR}
+    )
+    target_link_libraries(iPlug2::IGraphics INTERFACE
+      ${X11_LIBRARIES}
+      dl
+      pthread
+    )
   endif()
 
   target_link_libraries(iPlug2::IGraphics INTERFACE iPlug2::IPlug)
 endif()
+
+# On Linux, NanoVG text goes through the system FreeType (light hinting), crisper than stb_truetype.
+function(iplug_nanovg_text_backend target)
+  if(UNIX AND NOT APPLE AND NOT EMSCRIPTEN)
+    find_package(Freetype REQUIRED)
+    target_compile_definitions(${target} INTERFACE FONS_USE_FREETYPE)
+    target_link_libraries(${target} INTERFACE Freetype::Freetype)
+  endif()
+endfunction()
 
 # NanoVG OpenGL object library (macOS only)
 # Compiles IGraphicsNanoVG_src.m which includes nanovg.c
@@ -142,6 +165,14 @@ if(NOT TARGET iPlug2::IGraphics::NanoVG)
       ${IGRAPHICS_DEPS_DIR}/glad_GL2/include
       ${IGRAPHICS_DEPS_DIR}/glad_GL2/src
     )
+  elseif(UNIX AND NOT APPLE)
+    target_include_directories(iPlug2::IGraphics::NanoVG INTERFACE
+      ${IGRAPHICS_DEPS_DIR}/glad_GL2/include
+      ${IGRAPHICS_DEPS_DIR}/glad_GL2/src
+    )
+    target_sources(iPlug2::IGraphics::NanoVG INTERFACE
+      ${IGRAPHICS_DEPS_DIR}/glad_GL2/src/glad.c
+    )
   endif()
 
   target_compile_definitions(iPlug2::IGraphics::NanoVG INTERFACE
@@ -162,6 +193,8 @@ if(NOT TARGET iPlug2::IGraphics::NanoVG)
       "-framework OpenGL"
     )
   endif()
+
+  iplug_nanovg_text_backend(iPlug2::IGraphics::NanoVG)
 
   target_link_libraries(iPlug2::IGraphics::NanoVG INTERFACE iPlug2::IGraphics)
 endif()
@@ -187,6 +220,14 @@ if(NOT TARGET iPlug2::IGraphics::NanoVG::GL3)
       ${IGRAPHICS_DEPS_DIR}/glad_GL3/include
       ${IGRAPHICS_DEPS_DIR}/glad_GL3/src
     )
+  elseif(UNIX AND NOT APPLE)
+    target_include_directories(iPlug2::IGraphics::NanoVG::GL3 INTERFACE
+      ${IGRAPHICS_DEPS_DIR}/glad_GL3/include
+      ${IGRAPHICS_DEPS_DIR}/glad_GL3/src
+    )
+    target_sources(iPlug2::IGraphics::NanoVG::GL3 INTERFACE
+      ${IGRAPHICS_DEPS_DIR}/glad_GL3/src/glad.c
+    )
   endif()
 
   target_compile_definitions(iPlug2::IGraphics::NanoVG::GL3 INTERFACE
@@ -206,6 +247,8 @@ if(NOT TARGET iPlug2::IGraphics::NanoVG::GL3)
       "-framework OpenGL"
     )
   endif()
+
+  iplug_nanovg_text_backend(iPlug2::IGraphics::NanoVG::GL3)
 
   target_link_libraries(iPlug2::IGraphics::NanoVG::GL3 INTERFACE iPlug2::IGraphics)
 endif()
@@ -334,6 +377,22 @@ if(NOT TARGET iPlug2::IGraphics::Skia)
       ${SKIA_LIB_PATH}/libskunicode_core.a
       ${SKIA_LIB_PATH}/libskunicode_icu.a
     )
+  elseif(UNIX AND NOT EMSCRIPTEN)
+    # Dependencies/IGraphics/build-skia-linux.sh. GNU ld resolves static libraries in order, so they are grouped.
+    set(SKIA_LIB_PATH ${DEPS_DIR}/Build/linux/${CMAKE_SYSTEM_PROCESSOR}/lib)
+    if(NOT EXISTS ${SKIA_LIB_PATH}/libskia.a)
+      message(WARNING "No Skia libraries in ${SKIA_LIB_PATH}: run Dependencies/IGraphics/build-skia-linux.sh")
+    endif()
+    target_link_libraries(iPlug2::IGraphics::Skia INTERFACE
+      -Wl,--start-group
+      ${SKIA_LIB_PATH}/libsvg.a
+      ${SKIA_LIB_PATH}/libskparagraph.a
+      ${SKIA_LIB_PATH}/libskshaper.a
+      ${SKIA_LIB_PATH}/libskunicode_icu.a
+      ${SKIA_LIB_PATH}/libskunicode_core.a
+      ${SKIA_LIB_PATH}/libskia.a
+      -Wl,--end-group
+    )
   endif()
 endif()
 
@@ -368,6 +427,9 @@ if(NOT TARGET iPlug2::IGraphics::Skia::GL3)
     target_link_libraries(iPlug2::IGraphics::Skia::GL3 INTERFACE
       "-framework OpenGL"
     )
+  elseif(UNIX AND NOT EMSCRIPTEN)
+    target_include_directories(iPlug2::IGraphics::Skia::GL3 INTERFACE ${IGRAPHICS_DEPS_DIR}/glad_GL3/include)
+    target_sources(iPlug2::IGraphics::Skia::GL3 INTERFACE ${IGRAPHICS_DEPS_DIR}/glad_GL3/src/glad.c)
   endif()
 
   target_link_libraries(iPlug2::IGraphics::Skia::GL3 INTERFACE
@@ -431,6 +493,9 @@ if(NOT TARGET iPlug2_Extras_FlexBox_obj)
   if(MSVC)
     target_compile_options(iPlug2_Extras_FlexBox_obj PRIVATE /MT$<$<CONFIG:Debug>:d>)
   endif()
+  if(UNIX AND NOT APPLE)
+    target_compile_options(iPlug2_Extras_FlexBox_obj PRIVATE -fsigned-char)
+  endif()
 endif()
 
 if(NOT TARGET iPlug2::Extras::FlexBox)
@@ -468,11 +533,22 @@ if(NOT DEFINED IGRAPHICS_RENDERER)
     set(DEFAULT_RENDERER "GL2")
   elseif(APPLE OR IOS)
     set(DEFAULT_RENDERER "METAL")
+  elseif(UNIX AND NOT APPLE AND NOT EMSCRIPTEN AND IGRAPHICS_BACKEND STREQUAL "SKIA")
+    set(DEFAULT_RENDERER "GL3")
+  elseif(UNIX AND NOT APPLE)
+    # GL2 like the Windows build. IGraphicsNanoVG.h defines NANOVG_FBO_VALID itself, so the GL2 path has
+    # FBOs too (through GL_ARB_framebuffer_object, which glad_GL2 loads).
+    set(DEFAULT_RENDERER "GL2")
   else()
     set(DEFAULT_RENDERER "GL2")
   endif()
   set(IGRAPHICS_RENDERER "${DEFAULT_RENDERER}" CACHE STRING "IGraphics renderer")
   set_property(CACHE IGRAPHICS_RENDERER PROPERTY STRINGS "GL2" "GL3" "METAL" "CPU")
+endif()
+
+if(UNIX AND NOT APPLE AND NOT EMSCRIPTEN AND IGRAPHICS_BACKEND STREQUAL "SKIA"
+   AND NOT IGRAPHICS_RENDERER MATCHES "^(GL3|CPU)$")
+  message(FATAL_ERROR "Skia on Linux renders with IGRAPHICS_RENDERER GL3 or CPU, not ${IGRAPHICS_RENDERER}")
 endif()
 
 # Construct IGRAPHICS_LIB target based on selections
